@@ -25,7 +25,7 @@ const Sound = (() => {
     const beat = 0.62 + 0.16 * (1 - bright), up = bright > 0.6 ? 2 : 1, [a, b] = PHRASES[step++ % PHRASES.length]; let at = ac.currentTime + 0.1; note(N.D3 * (step % 2 ? 1 : 0.75), at, 4, 0.07, 0.6);
     TUNE.slice(a, b).forEach(([n, l]) => { note(N[n] * up, at, l * beat, 0.085 + Math.random() * 0.015); at += l * beat; }); timer = setTimeout(phrase, (at - ac.currentTime + 5 + Math.random() * 6) * 1000);
   }
-  const PLACE = { title: [0.5, 420, 0.02], room: [0.16, 260, 0], shed: [0.14, 240, 0], flat: [0.05, 200, 0.01], hall: [0, 200, 0], station: [0.05, 260, 0.05], field: [0, 300, 0.07], fair: [0.14, 300, 0.02], port: [0.42, 480, 0.01], ship: [0.6, 380, 0.06], boat: [0.55, 420, 0.03], lamp: [0.26, 340, 0.05], point: [0.4, 420, 0.1], quay: [0.46, 440, 0.03], portrait: [0.4, 400, 0.03] };
+  const PLACE = { title: [0.5, 420, 0.02], room: [0.16, 260, 0], shed: [0.14, 240, 0], flat: [0.05, 200, 0.01], hall: [0, 200, 0], station: [0.05, 260, 0.05], field: [0, 300, 0.07], fair: [0.14, 300, 0.02], port: [0.42, 480, 0.01], ship: [0.6, 380, 0.06], boat: [0.55, 420, 0.03], lamp: [0.26, 340, 0.05], point: [0.4, 420, 0.1], beach: [0.55, 460, 0.03], parish: [0.04, 220, 0], wheel: [0.16, 300, 0.09], gallopers: [0.14, 320, 0.04], quay: [0.46, 440, 0.03], portrait: [0.4, 400, 0.03] };
   function mood() { if (!ac) return; const [v, f, w] = PLACE[place.where] || PLACE.title, storm = place.weather === 'storm' ? 1 : place.weather === 'rain' ? 0.4 : 0; glide(sea.gain, v * 0.5 + storm * 0.14); glide(seaTone.frequency, f + storm * 260); glide(wind.gain, w * 0.7 + storm * 0.13); glide(windTone.frequency, 620 + storm * 500); }
   return {
     get on() { return on; },

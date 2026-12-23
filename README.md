@@ -7,7 +7,9 @@ Once GitHub Pages is on, it's at https://free-scrum-help.github.io/Sidehussle/
 
 ## What's in it
 
-- 30 scenes, 81 choices and 15 endings. A life is about 16 choices long.
+- 42 scenes, 117 choices and 15 endings. A life is about 16 choices long.
+- Three childhoods. Your first three lives each get their own, and after that they're mixed.
+- A fast lane: anything you've read in an earlier life is cut short, and choices you've made before are marked.
 - The whole life is one day: born before dawn, old after dark. The sky and the clocks on the walls keep time.
 - Each life ends with a word from somebody whose life you changed.
 - Light the lamp at the end and you can leave a line in the book. Your next life finds it, and so does
@@ -26,6 +28,11 @@ No build step, no libraries, no server. Open `index.html` and it runs.
 | `assets/game.js` | Choices, saving, the book, sharing |
 | `assets/site.js` | Your tip link and visitor counter. Both optional. |
 
+## Tips
+
+To add a tip link, put your Ko-fi, Buy Me a Coffee or GitHub Sponsors address in `assets/site.js`. It shows on
+the last page of a life, and nowhere else.
+
 ## Privacy
 
 Lives, names and lines are kept in the player's own browser. A shared light travels in the part of the link
@@ -42,5 +49,8 @@ node tools/build-single.mjs out.html  # the whole game in one file
 ## Working on it
 
 Changes go on `dev` and are merged to `main` when they're ready.
+
+When anything in `assets/` changes, put the `?v=` number up by one on every line in `index.html` that has it.
+Without that, a returning player can get a mix of old and new files for a few minutes.
 
 The typeface is Literata, under the SIL Open Font Licence (`assets/fonts/LICENCE-Literata.txt`).

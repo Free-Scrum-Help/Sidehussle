@@ -1,12 +1,12 @@
 // Lives a great many lives without a browser, and complains about anything that isn't right.
 //   node tools/check-story.mjs [how many lives]
 import { readFileSync } from 'node:fs'; import vm from 'node:vm';
-const ctx = vm.createContext({}); vm.runInContext(readFileSync(new URL('../assets/story.js', import.meta.url), 'utf8') + ';globalThis.X={SCENES,ENDINGS,AFTERMATH,VOICES,newLife}', ctx);
-const { SCENES, ENDINGS, AFTERMATH, VOICES, newLife } = ctx.X, val = (v, s) => (typeof v === 'function' ? v(s) : v), list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+const ctx = vm.createContext({}); vm.runInContext(readFileSync(new URL('../assets/story.js', import.meta.url), 'utf8') + ';globalThis.X={TURNS,SCENES,ENDINGS,AFTERMATH,VOICES,newLife}', ctx);
+const { TURNS, SCENES, ENDINGS, AFTERMATH, VOICES, newLife } = ctx.X, val = (v, s) => (typeof v === 'function' ? v(s) : v), list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const problems = new Set(), used = {}, ends = {}, seen = new Map(), voices = {}, N = +process.argv[2] || 60000; let words = 0, screens = 0;
 const look = (where, t, s) => list(val(t, s)).forEach((p) => { if (typeof p !== 'string' || !p.trim()) problems.add(`${where}: not text: ${p}`); else { if (/undefined|null|NaN|\[object|\$\{/.test(p)) problems.add(`${where}: ${p.slice(0, 120)}`); if (/[—–]|--|  | \.|"|'/.test(p)) problems.add(`${where}: punctuation: ${p.slice(0, 120)}`); if (!seen.has(p)) seen.set(p, where); words += p.split(' ').length; } });
 for (let n = 0; n < N; n++) {
-  const s = newLife([null, { name: 'Pat', line: 'Mind the step.' }, { name: 'Lou', line: 'Hello.', early: true }][n % 3]); s.name = 'Kit'; let at = 'birth', steps = 0;
+  const s = newLife([null, { name: 'Pat', line: 'Mind the step.' }, { name: 'Lou', line: 'Hello.', early: true }][n % 3]); s.name = 'Kit'; Object.keys(TURNS).forEach((k) => { s.turns[k] = Math.floor(Math.random() * 3); }); let at = TURNS.birth[s.turns.birth], steps = 0;
   while (at !== 'ending') {
     if (++steps > 40) { problems.add('went round in circles at ' + at); break; } const sc = SCENES[at]; if (!sc) { problems.add('no such scene: ' + at); break; } if (sc.route) { at = sc.route(s); continue; }
     screens++; look(at, sc.text, s); if (val(sc.cast, s)?.some((c) => !c)) problems.add('cast ' + at); if (sc.ask) { at = val(sc.next, s); continue; }

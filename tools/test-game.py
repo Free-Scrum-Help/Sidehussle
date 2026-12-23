@@ -1,6 +1,6 @@
 """Plays the game in a real browser and complains about anything that isn't right.
    pip install playwright, then: python3 tools/test-game.py [lives]"""
-import base64, functools, http.server, json, os, pathlib, random, sys, threading
+import base64, functools, http.server, json, os, pathlib, random, re, sys, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -8,7 +8,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{srv.server_port}/'; LIVES = int(sys.argv[1]) if len(sys.argv) > 1 else 40; bad = []; done = []
-FAST = "(()=>{let o=0;const n=performance.now.bind(performance);performance.now=()=>n()+(o+=500)})()"  # skips the short pause that guards against double taps
+FAST = "(()=>{let o=0;const n=performance.now.bind(performance);performance.now=()=>n()+(o+=800)})()"  # skips the short pause that guards against double taps
 def ok(name, cond, extra=''):
     (done if cond else bad).append(name); print(('ok    ' if cond else 'WRONG ') + name, '' if cond else extra)
 def enc(o): return base64.urlsafe_b64encode(json.dumps(o, ensure_ascii=False).encode()).decode().rstrip('=')
@@ -49,13 +49,43 @@ with sync_playwright() as pw:
                     if words(p) != t and not p.locator('.big').count(): mismatches += 1; print('changed after reload:', t[:90], '||', words(p)[:90])
             if taps > 60: bad.append('endless life'); break
         ends.add(p.inner_text('#text p').split('.')[0]); 
-        if n < LIVES - 1: p.click('text=Live again')
+        if n < LIVES - 1:
+            if not p.locator('text=Live again').count(): print('STUCK', n, taps, repr(words(p)[:300]), errs[:3]); break
+            p.click('text=Live again')
     ok(f'{LIVES} whole lives, {len(ends)} different endings', not blanks); ok('closing the page mid-life brings you back to the same words', not mismatches, mismatches)
     bk = p.evaluate("JSON.parse(localStorage.getItem('light.book'))"); ok('the book fills up and stays a sensible size', 1 < len(bk) <= 40, len(bk))
     p.click('text=Read the book'); ok('the book opens', p.locator('.entry').count() == len(bk) + 1); ok('found endings are counted', f"Endings: {len(p.evaluate('JSON.parse(localStorage.getItem(`light.found`))'))} of 15" in p.inner_text('#book')); p.keyboard.press('Escape')
     # Your last line is what the next life finds
-    p.click('text=Live again'); p.keyboard.press('1'); p.click('.go'); p.fill('#name', 'Pat'); p.click('.go'); p.keyboard.press('1'); p.keyboard.press('Enter'); p.keyboard.press('1'); ok('the next life finds your own line in the book', bk[-1]['line'] in words(p), words(p)[:400])
+    at = lambda: p.evaluate("JSON.parse(localStorage.getItem('light.life')).at")
+    mine = 'A line nobody has written before.'; p.evaluate("l=>{const b=JSON.parse(localStorage.getItem('light.book'));b.push({name:'Kit',line:l,end:'years'});localStorage.setItem('light.book',JSON.stringify(b.slice(-40)))}", mine)
+    p.click('text=Live again')
+    while at() not in ('dare', 'snow', 'seal'): step(p, rng)
+    p.locator('.choice').first.click(); ok('the next life finds your own line in the book', mine in words(p), words(p)[:400])
     ok('no errors in the browser', not errs, errs[:4]); ctx.close()
+
+    # Different childhoods, and a fast lane through what has been read before
+    errs = []; ctx = b.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce'); ctx.add_init_script(FAST); p = ctx.new_page(); watch(p, errs); p.goto(URL); p.click('text=Be born'); lives = []
+    def live(pick):
+        seen, screens = [], 0
+        while not p.locator('.keep').count():
+            screens += 1; a = p.evaluate("JSON.parse(localStorage.getItem('light.life')).at"); a not in seen and seen.append(a)
+            if p.locator('#name').count(): p.fill('#name', 'Kit'); p.click('.go')
+            elif p.locator('#line').count(): p.fill('#line', 'Mind the step.'); p.click('.go')
+            elif p.locator('.big').count(): p.evaluate("document.querySelector('.big').click()"); p.click('.go')
+            elif p.locator('.choice').count(): pick(p.locator('.choice'))
+            else: p.click('.go')
+        return seen, screens
+    first = lambda q: q.first.click()
+    for n in range(5): lives.append(live(first)); n < 4 and p.click('text=Live again')
+    kids = [[x for x in l[0] if x != 'name'][:6] for l in lives]; ok('the first three childhoods have nothing in common', all(len({k[i] for k in kids[:3]}) == 3 for i in range(6)), kids); ok('and after that no part is the same twice running', all(kids[2][i] != kids[3][i] != kids[4][i] for i in range(6)), kids)
+    p.evaluate("localStorage.setItem('light.lives','0');const b=JSON.parse(localStorage.getItem('light.book'));localStorage.setItem('light.book',JSON.stringify([]))"); p.click('text=Live again'); p.locator('.again').count() or bad.append('no recap'); short = words(p); p.click('.again'); full = words(p); ok('a scene you’ve read is cut to its last lines, and opens up again', 'fortnight' not in short and 'fortnight' in full and p.locator('.again').count() == 0, (short[:200], full[:200])); ok('choices you’ve made are marked', p.locator('.choice small').count() == 1); p.locator('.choice').first.click(); ok('what came of them is not told twice', p.locator('#name').count() == 1 and 'Held on to Mum, the same as before.' in words(p), words(p)[:200]); again = live(first); ok(f'a repeated life takes far fewer taps ({lives[0][1]} screens, then {again[1]})', again[1] < lives[0][1] * .75)
+    p.evaluate("localStorage.setItem('light.lives','0');localStorage.setItem('light.book','[]')"); p.click('text=Live again'); p.locator('.choice').nth(1).click(); ok('a new choice in an old scene is still told in full', 'rows the rest of the way' in words(p) and p.locator('.go').count() == 1, words(p)[:200]); ok('no errors in the browser (replays)', not errs, errs[:4]); ctx.close()
+
+    # The tip link: only when there is one, and only a proper address
+    for url, shown in (('', 0), ('https://ko-fi.com/example', 1), ('javascript:alert(1)', 0)):
+        ctx = b.new_context(reduced_motion='reduce'); ctx.add_init_script(FAST); p = ctx.new_page(); errs = []; watch(p, errs); src = (ROOT / 'assets/site.js').read_text(); body = re.sub(r"const TIP_URL = '[^']*'", f"const TIP_URL = '{url}'", src); p.route('**/assets/site.js*', lambda route: route.fulfill(body=body, content_type='text/javascript')); p.goto(URL); p.click('text=Be born'); rng = random.Random(5)
+        while step(p, rng): pass
+        ok(f'tip link for {url or "nothing"!r}: {"shown" if shown else "not shown"}', p.locator('.tip a').count() == shown and (not shown or p.get_attribute('.tip a', 'href') == url) and not errs, errs); ctx.close()
 
     # Only the keyboard
     errs = []; ctx = b.new_context(viewport={'width': 1200, 'height': 800}, reduced_motion='reduce'); p = ctx.new_page(); watch(p, errs); p.goto(URL); p.keyboard.press('Tab'); 
@@ -98,7 +128,8 @@ with sync_playwright() as pw:
 
     # Speed: the picture on a phone four times slower than this computer
     ctx = b.new_context(viewport={'width': 390, 'height': 760}, device_scale_factor=2); p = ctx.new_page(); p.goto(URL); p.evaluate("""()=>{window.DRAW=[];const f=requestAnimationFrame.bind(window);window.requestAnimationFrame=c=>f(t=>{const a=performance.now();c(t);window.DRAW.push(performance.now()-a)})}"""); p.wait_for_timeout(300); cdp = ctx.new_cdp_session(p); cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4}); slow = {}
-    for name, sc in {'title': {'place': 'title'}, 'quay in a storm': {'place': 'quay', 'weather': 'storm', 'dark': True, 'beam': True, 'cast': ['ines-adult', 'theo-adult', 'you']}, 'merry-go-round': {'place': 'quay', 'carousel': True, 'van': True, 'cast': ['robin-adult', 'you']}, 'lamp': {'place': 'lamp', 'lit': True, 'weather': 'storm', 'cast': ['you'], 'bookOpen': True}, 'fair': {'place': 'fair'}, 'flat': {'place': 'flat', 'cast': ['robin-adult', 'you']}, 'candles': {'place': 'quay', 'candles': True, 'dark': True, 'weather': 'storm', 'cast': ['crowd', 'you']}}.items():
+    for name, sc in {'title': {'place': 'title'}, 'quay in a storm': {'place': 'quay', 'weather': 'storm', 'dark': True, 'beam': True, 'cast': ['ines-adult', 'theo-adult', 'you']}, 'merry-go-round': {'place': 'quay', 'carousel': True, 'van': True, 'cast': ['robin-adult', 'you']}, 'lamp': {'place': 'lamp', 'lit': True, 'weather': 'storm', 'cast': ['you'], 'bookOpen': True}, 'fair': {'place': 'fair'}, 'big wheel': {'place': 'wheel', 'cast': ['robin', 'you']}, 'jumble sale': {'place': 'parish', 'bench': True, 'cast': ['grandad', 'you']}, 'lobsters': {'place': 'quay', 'lobsters': True, 'cast': ['harbourmaster', 'theo', 'you']}, 'flat': {'place': 'flat', 'cast': ['robin-adult', 'you']}, 'candles': {'place': 'quay', 'candles': True, 'dark': True, 'weather': 'storm', 'cast': ['crowd', 'you']}}.items():
         p.evaluate("([s])=>{Art.show({age:40,...s},12);window.DRAW=[]}", [sc]); p.wait_for_timeout(1800); d = sorted(p.evaluate('window.DRAW.slice(5)')); slow[name] = round(d[len(d) // 2], 1) if d else None
     print('      drawing time per frame on a slow phone, ms:', slow); ok('smooth enough on a slow phone (under 24 ms a frame)', all(v and v < 24 for v in slow.values()), slow); b.close()
+v = set(re.findall(r'assets/[a-z]+\.(?:js|css)(\?v=\d+)?"', (ROOT / 'index.html').read_text())); ok('every file carries the same version number', len(v) == 1 and '' not in v, v)
 print(f'\n{len(done)} right, {len(bad)} wrong'); sys.exit(bool(bad))
