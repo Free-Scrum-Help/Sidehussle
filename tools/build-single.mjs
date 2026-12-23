@@ -1,0 +1,7 @@
+// Packs the whole game into one file you can send to somebody: node tools/build-single.mjs out.html
+import { readFileSync, writeFileSync } from 'node:fs'; const at = (p) => new URL('../' + p, import.meta.url), read = (p) => readFileSync(at(p), 'utf8');
+let html = read('index.html').replace(/\n<meta http-equiv="Content-Security-Policy"[^\n]*/, '').replace(/\n<meta (property="og:|name="twitter:)[^\n]*/g, '');
+html = html.replace('</title>', () => '</title>\n<meta name="claude:search" content="An animated story game about living a whole life, from birth to old age, in a small harbour town with a lighthouse. The player makes choices at each age and reaches one of fifteen endings, then can leave a line for the next life. Illustrated paper-cut scenes that move from dawn to night. Interactive fiction, a life simulator, choose your own adventure.">');
+const css = read('assets/style.css').replace(/url\((fonts\/[^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(at('assets/' + f)).toString('base64')})`);
+html = html.replace(/<link rel="stylesheet"[^>]*>/, () => `<style>\n${css}</style>`).replace(/href="assets\/icon.svg"/, () => `href="data:image/svg+xml;base64,${readFileSync(at('assets/icon.svg')).toString('base64')}"`);
+html = html.replace(/<script src="(assets\/[^"]+)"><\/script>/g, (_, f) => `<script>\n${read(f).replace(/<\/script/gi, '<\\/script')}</script>`); writeFileSync(process.argv[2] || 'light.html', html); console.log((html.length / 1024).toFixed(0) + ' KB');
