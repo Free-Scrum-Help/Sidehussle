@@ -135,7 +135,7 @@ const Art = (() => {
   // ── People ──
   const SKIN = ['#F3CDB0', '#E0AC82', '#B97D55', '#8A5A3C', '#5F3D2B'], HAIR = ['#7A4A2A', '#3A2A22', '#D9A24E', '#1F1A1C', '#A6432E'];
   const PEOPLE = {
-    you: { coat: '#F5B52E', kin: true }, mum: { coat: '#8E4A6B', kin: true, bun: true, age: 45 }, 'mum-old': { coat: '#8E4A6B', kin: true, bun: true, age: 72 }, grandad: { coat: '#33506E', kin: true, cap: '#5B5A60', beard: true, age: 78 },
+    you: { coat: '#F5B52E', kin: true }, mum: { coat: '#8E4A6B', kin: true, bun: true, age: 45 }, 'mum-old': { coat: '#8E4A6B', kin: true, bun: true, age: 72 }, grandad: { coat: '#33506E', kin: true, cap: '#1F2A44', beard: true, age: 78 },
     theo: { coat: '#4E9A6B', kin: true, age: 7 }, 'theo-teen': { coat: '#4E9A6B', kin: true, age: 15, tall: 1.06 }, 'theo-adult': { coat: '#4E9A6B', kin: true, age: 26, tall: 1.04 }, 'theo-old': { coat: '#4E9A6B', kin: true, age: 58, tall: 1.02 },
     ines: { coat: '#CF4A52', skin: 3, hair: '#241B1D', puffs: true, age: 9 }, 'ines-teen': { coat: '#CF4A52', skin: 3, hair: '#241B1D', puffs: true, age: 19 }, 'ines-adult': { coat: '#CF4A52', skin: 3, hair: '#241B1D', puffs: true, age: 31 }, 'ines-old': { coat: '#CF4A52', skin: 3, hair: '#241B1D', puffs: true, age: 74 },
     robin: { coat: '#2C8C9E', skin: 0, hair: '#B4532A', scarf: '#F0E2C2', age: 18 }, 'robin-adult': { coat: '#2C8C9E', skin: 0, hair: '#B4532A', scarf: '#F0E2C2', age: 36 }, 'robin-old': { coat: '#2C8C9E', skin: 0, hair: '#B4532A', scarf: '#F0E2C2', age: 76 },
