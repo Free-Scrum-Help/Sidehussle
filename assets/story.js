@@ -11,9 +11,37 @@
 //   show    changes to the picture while `after` is on screen
 //   whole   always told in full, even to somebody who has read it before
 //
+//   play    something to do before `after`: one of PLAY below. `later` is the same, but comes after it
+//   stand   changes to the picture on the page that comes before it
+//   done    facts that depend on how that went, as a function that changes `s`
+//
+// A scene may also have:
+//   prelude and play   a few words, then something to do, and only then the text and the choices
+//   fuse    choices that won't wait: { ask, secs, idle, late }. `idle` is the choice made for you if you dither
+//
 // The whole life is one day: birth is ten past five in the morning, eighty-four is ten past nine at night.
 
 const FIRST_LIGHT = { name: 'E. Marsh', lines: ['Power’s out and three boats still to come in. Somebody is being born down in the terrace, I can hear the shouting from here. It’s been a long day. Good morning, whoever you are.', 'Power’s out and three boats still to come in, and somebody is being born on one of them. I can hear the shouting from here. It’s been a long day. Good morning, whoever you are.', 'Power’s out and three boats still to come in. Somebody is being born in the bread van, I can hear the shouting from here. It’s been a long day. Good morning, whoever you are.'] };
+
+// ── The bits you play ── `fate` is what happens to somebody who would rather let the story decide
+const PLAY = {
+  race: { key: 'race', game: 'race', title: 'Race Ines to the top', how: 'Tap left, right, left, right. On a keyboard, use the arrow keys.', fate: { won: true, score: 0 } },
+  sledge: { key: 'sledge', game: 'steer', skin: 'snow', secs: 17, lives: 99, title: 'Stay on the tray', how: 'Slide your finger to steer. On a keyboard, use the arrow keys.', fate: { won: true, score: 0 } },
+  lobsters: { key: 'lobsters', game: 'grab', secs: 15, title: 'Catch as many as you can', how: 'Tap a lobster to grab it. Not the one that’s waving. On a keyboard, use the arrow keys and the space bar.', fate: { won: true, score: 12 } },
+  bumps: { key: 'bumps', game: 'bump', secs: 17, title: 'Get Robin', how: 'Your car goes where your finger is. On a keyboard, use the arrow keys.', fate: { won: true, score: 7 } },
+  alone: { key: 'alone', game: 'steer', skin: 'storm', secs: 21, lives: 3, title: 'Get to Theo', how: 'Slide your finger to steer. On a keyboard, use the arrow keys. Three knocks and you’re in the water.', fate: { won: false, score: 3 } },
+  pair: { key: 'pair', game: 'steer', skin: 'storm', crew: 'ines', secs: 19, lives: 4, title: 'Get to Theo', how: 'Slide your finger to steer. On a keyboard, use the arrow keys. Ines will do the shouting.', fate: { won: true, score: 1 } },
+  theo: { key: 'theo', game: 'beam', boats: 1, title: 'Keep the light on him', how: 'Point the beam with your finger. On a keyboard, use the arrow keys. He can only steer when he can see.', fate: { won: true, score: 1 } },
+  thief: { key: 'thief', game: 'steer', skin: 'street', secs: 17, lives: 3, title: 'Catch him', how: 'Slide your finger to dodge. On a keyboard, use the arrow keys.', fate: { won: true, score: 1 } },
+  train: { key: 'train', game: 'steer', skin: 'platform', secs: 16, lives: 3, title: 'Catch the last train', how: 'Slide your finger to dodge. On a keyboard, use the arrow keys.', fate: { won: true, score: 1 } },
+  gale: { key: 'gale', game: 'steer', skin: 'gale', secs: 20, lives: 3, title: 'Take her through', how: 'Slide your finger to turn the wheel. On a keyboard, use the arrow keys.', fate: { won: true, score: 1 } },
+  lunch: { key: 'lunch', game: 'steer', skin: 'platform', carry: true, hour: 15.8, secs: 13, lives: 3, title: 'She’s left her sandwiches', how: 'They’re on the bench, and the doors are shutting. Slide your finger to dodge. On a keyboard, use the arrow keys.', fate: { won: true, score: 1 } },
+  boats: { key: 'boats', game: 'beam', boats: 3, title: 'Bring them in', how: 'Point the beam with your finger. On a keyboard, use the arrow keys. A boat in the light can find its way. A boat in the dark drifts on to the rocks, so keep moving.', fate: { won: true, score: 3 } },
+};
+const got = (s, key) => (s.got && s.got[key]) || { ...(Object.values(PLAY).find((p) => p.key === key) || { fate: {} }).fate, told: false };
+const COUNT = 'no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' '), inWords = (n) => COUNT[n] || (n < 30 ? 'twenty-' + COUNT[n - 20] : String(n));
+const climb = (s) => { const r = got(s, 'race'); return !r.told ? 'A hundred and twelve steps. You count them so you don’t have to think.' : r.won ? 'A hundred and twelve steps, and you get there first, by about a nose. “You started early,” says Ines, when she can speak.' : 'A hundred and twelve steps, and Ines gets there first, and tells you so, four times.'; };
+const boatsIn = (s) => (['', 'One boat comes in. You keep the light going round until morning, for the others.', 'Two boats come in. You look for the third one until it’s light.', 'Three boats come in.'][s.end === 'climbed' || s.end === 'window' ? got(s, 'boats').score : 3]);
 
 // ── Small helpers for the text ──
 // A childhood has six parts that can each happen three ways. A first life gets the first of each, a second life the
@@ -132,8 +160,8 @@ const SCENES = {
     age: 9, place: 'point', wind: true, cast: ['ines', 'you'],
     text: ['“Nobody goes up there,” says Ines, which from Ines means get your coat.', 'The lighthouse has been padlocked for twenty years. The padlock is on the ground. Ines is looking at it as if it had nothing to do with her, or with the brick in her hand.', '“They say whoever lit it the night you were born is still up there,” she says. “I’m not scared. Are you scared?”'],
     choices: [
-      { say: 'Go up with her', note: 'Climbed the lighthouse', set: (s) => { s.book = true; s.ines += 2; }, next: turn('trouble'), show: { place: 'lamp', cast: ['ines', 'you'], book: true },
-        after: (s) => ['A hundred and twelve steps. You count them so you don’t have to think. There’s no ghost at the top. There’s a chair, a kettle, a lamp as big as a wardrobe, and a book.', lastPage(s), 'Neither of you says anything on the way down. At the bottom Ines spits on her hand and holds it out, and you shake on it, though you never do agree what you’ve sworn.'] },
+      { say: 'Go up with her', note: 'Climbed the lighthouse', set: (s) => { s.book = true; s.ines += 2; }, play: PLAY.race, next: turn('trouble'), show: { place: 'lamp', cast: ['ines', 'you'], book: true },
+        after: (s) => [`${climb(s)} There’s no ghost. There’s a chair, a kettle, a lamp as big as a wardrobe, and a book.`, lastPage(s), 'Neither of you says anything on the way down. At the bottom Ines spits on her hand and holds it out, and you shake on it, though you never do agree what you’ve sworn.'] },
       { say: 'Stay at the bottom and keep watch', note: 'Kept watch at the bottom', set: (s) => { s.ines++; }, next: turn('trouble'),
         after: 'You stand there being brave about the seagulls. She’s gone so long that you get as far as the third step. Then she comes clattering down, white as a plate. “There’s a book,” she says. “You’re in it.” She won’t tell you the rest. “Go and look yourself.” You mean to. You mean to for years.' },
       { say: 'Say you’ll tell on her if she goes', note: 'Said you’d tell on Ines', set: (s) => { s.ines -= 2; }, next: turn('trouble'),
@@ -143,7 +171,8 @@ const SCENES = {
 
   snow: {
     age: 9, place: 'point', snow: true, cast: ['ines', 'you'], tray: true,
-    text: ['It never snows in Merrow. This morning it has. The school gives up at ten, and by half past Ines is on your doorstep with her mother’s best tea tray.', 'There’s only one hill. You go down it eleven times. The twelfth time you don’t stop, and the two of you go straight into the lighthouse door, and twenty years of rust gives up, and it opens.', '“They say whoever lit it the night you were born is still up there,” says Ines, lying on her back. “After you.”'],
+    prelude: ['It never snows in Merrow. This morning it has. The school gives up at ten, and by half past Ines is on your doorstep with her mother’s best tea tray.', 'There’s only one hill. Ines sits at the back, because she says that’s where you steer from. It isn’t.'], play: PLAY.sledge,
+    text: (s) => [`${!got(s, 'sledge').told ? 'You go down it eleven times. The twelfth time you don’t stop.' : got(s, 'sledge').score === 0 ? 'You don’t touch a thing, all the way down. It’s the best run anyone’s ever had, and nobody saw it. Then the hill runs out.' : got(s, 'sledge').score < 4 ? '“That was a sheep,” says Ines. “It’s fine,” you say. The sheep says nothing. Then the hill runs out.' : 'You hit nearly everything there is to hit, and Ines laughs so much that she stops making any noise. Then the hill runs out.'} You go straight into the lighthouse door, the two of you, and twenty years of rust gives up, and it opens.`, '“They say whoever lit it the night you were born is still up there,” says Ines, lying on her back. “After you.”'],
     choices: [
       { say: 'Go up', note: 'Climbed the lighthouse in the snow', set: (s) => { s.book = true; s.ines += 2; }, next: turn('trouble'), show: { place: 'lamp', cast: ['ines', 'you'], book: true, snow: true, tray: false },
         after: (s) => ['A hundred and twelve steps, with snow coming off your boots on every one. There’s no ghost. There’s a chair, a kettle, a lamp as big as a wardrobe, and a book. All the way round, through the glass, the world’s gone white, with one long line down it where you came.', lastPage(s), 'You both write your names in the breath on the window. Neither of you touches the book again.'] },
@@ -158,8 +187,8 @@ const SCENES = {
     age: 9, place: 'beach', seal: true, cast: ['ines', 'you'],
     text: ['There’s a seal pup on the rocks under the lighthouse, and it’s looking at you and Ines as if you were late.', '“It’s drying out,” says Ines. “It wants a bucket of water.” There’s only one bucket for a mile, and you can see it through the lighthouse window, on the bottom stair.', 'The door’s been padlocked for twenty years. Ines has found a brick. “They say whoever lit it the night you were born is still in there,” she says. “You can ask them for the bucket.”'],
     choices: [
-      { say: 'Go in with her', note: 'Climbed the lighthouse for a bucket', set: (s) => { s.book = true; s.ines += 2; }, next: turn('trouble'), show: { place: 'lamp', cast: ['ines', 'you'], book: true },
-        after: (s) => ['You get the bucket. Then you look up the stairs, and so does Ines, and that’s that. A hundred and twelve. There’s no ghost at the top. There’s a chair, a kettle, a lamp as big as a wardrobe, and a book.', lastPage(s), 'You keep the seal wet until the tide comes in. It goes without saying thank you. “Typical,” says Ines, and wipes her nose on your sleeve.'] },
+      { say: 'Go in with her', note: 'Climbed the lighthouse for a bucket', set: (s) => { s.book = true; s.ines += 2; }, play: PLAY.race, next: turn('trouble'), show: { place: 'lamp', cast: ['ines', 'you'], book: true },
+        after: (s) => [`You get the bucket. Then you look up the stairs, and so does Ines, and that’s that. ${climb(s)} There’s no ghost. There’s a chair, a kettle, a lamp as big as a wardrobe, and a book.`, lastPage(s), 'You keep the seal wet until the tide comes in. It goes without saying thank you. “Typical,” says Ines, and wipes her nose on your sleeve.'] },
       { say: 'Stay and talk to the seal', note: 'Stayed with the seal', set: (s) => { s.ines++; }, next: turn('trouble'),
         after: 'You tell it about school. It’s a good listener. Ines comes back with the bucket after far too long, white as a plate. “There’s a book up there,” she says. “You’re in it.” She won’t tell you the rest. “Go and look yourself.” You mean to. You mean to for years.' },
       { say: 'Run and fetch a grown-up', note: 'Fetched a grown-up', set: (s) => { s.ines -= 2; }, next: turn('trouble'),
@@ -168,7 +197,7 @@ const SCENES = {
   },
 
   window: {
-    age: 12, place: 'quay', cast: ['harbourmaster', 'theo', 'you'], smashed: true,
+    age: 12, place: 'quay', cast: ['harbourmaster', 'theo', 'you'], smashed: true, fuse: { ask: '“Which of you?”', secs: 7, idle: 2, late: 'You take too long to say anything.' },
     text: ['It was a good throw, to be fair to your brother. It went over the wall, over the washing, and through the harbour master’s front window, and now there’s a silence with a cricket ball in it.', 'Theo is seven. He has gone the colour of milk.', 'The harbour master comes out in his socks. “Right,” he says. “Which of you?”'],
     choices: [
       { say: '“Me,” you say', note: 'Took the blame for Theo', set: (s) => { s.theo += 2; s.window = 'took'; }, next: turn('lastrow'),
@@ -181,7 +210,7 @@ const SCENES = {
   },
 
   adrift: {
-    age: 12, place: 'quay', cast: ['harbourmaster', 'theo', 'you'], adrift: true,
+    age: 12, place: 'quay', cast: ['harbourmaster', 'theo', 'you'], adrift: true, fuse: { ask: '“Which of you?”', secs: 7, idle: 2, late: 'You take too long to say anything.' },
     text: ['Your brother wanted to know if a boat would come back by itself, like a cat. So he untied one.', 'It’s the harbour master’s. It’s halfway across the bay by now, going very nicely, with his sandwiches in it.', 'Theo is seven. He’s still got the rope. He’s holding it behind his back. The harbour master comes down the steps in his socks. “Right,” he says. “Which of you?”'],
     choices: [
       { say: '“I did it,” you say', note: 'Took the blame for Theo', set: (s) => { s.theo += 2; s.window = 'took'; }, next: turn('lastrow'),
@@ -195,7 +224,9 @@ const SCENES = {
 
   lobsters: {
     age: 12, place: 'quay', cast: ['harbourmaster', 'theo', 'you'], lobsters: true,
-    text: ['There are forty lobsters walking along the quay. One of them has got as far as the bank.', 'Your brother let them out. He’d gone to look at them in the harbour master’s tank, and one had waved. He’s seven. He’s standing very straight, with wet sleeves.', 'The harbour master comes out in his socks, sees the lobsters, and thinks better of it. “Right,” he says, from the doorstep. “Which of you?”'],
+    prelude: ['There are forty lobsters walking along the quay. One of them has got as far as the bank.', 'Your brother let them out. He’d gone to look at them in the harbour master’s tank, and one had waved. He’s seven, and he’s got wet sleeves and a bucket. “Quick,” he says. “Before he comes out.”'], play: PLAY.lobsters,
+    fuse: { ask: '“Which of you?”', secs: 7, idle: 2, late: 'You take too long to say anything.' },
+    text: (s) => [`${got(s, 'lobsters').told ? `You get ${inWords(got(s, 'lobsters').score)} of them into the bucket. Theo lets one out again, because it was the one that waved.` : 'You get a dozen of them into the bucket. Theo lets one out again, because it was the one that waved.'} Then a door opens.`, 'The harbour master comes out in his socks, sees the rest of them, and thinks better of it. “Right,” he says, from the doorstep. “Which of you?”'],
     choices: [
       { say: '“It was my idea,” you say', note: 'Took the blame for Theo', set: (s) => { s.theo += 2; s.window = 'took'; }, next: turn('lastrow'),
         after: 'It costs you every Saturday until Christmas, scrubbing the tank. Theo comes along each week, sits on an upturned bucket and tells you facts about squid, because he says lobsters are a sore subject. He never says thank you. He just never stops turning up.' },
@@ -247,7 +278,8 @@ const SCENES = {
 
   robin: {
     age: 18, place: 'fair', cast: ['robin', 'you'],
-    text: ['The fair comes for a week. On the last night Robin, who has been taking the money for the bumper cars, turns the music off and lets the two of you drive round in silence with only the sparks.', 'Robin laughs with the whole face. Robin has been to eleven towns this year and says Merrow is the only one with a smell you could get fond of.', '“We pack up at six,” says Robin. The cars have stopped. You’re about an arm’s length apart.'],
+    prelude: ['The fair comes for a week. On the last night Robin, who has been taking the money for the bumper cars, shuts the gate, lets you on for nothing, and gets into the pink one.', '“You’ll never catch me,” says Robin. “Nobody has.”'], play: PLAY.bumps, fuse: { ask: 'Say something', secs: 9, idle: 2, late: 'Neither of you says it in time.' },
+    text: (s) => [`${!got(s, 'bumps').told ? 'You do, though, about seven times.' : got(s, 'bumps').score < 3 ? 'And you don’t, or hardly. Robin’s had a lot of practice.' : `You get Robin ${inWords(got(s, 'bumps').score)} times. Robin says it was ${inWords(Math.max(1, got(s, 'bumps').score - 3))}.`} Then the music goes off, and the two of you drive round in silence with only the sparks.`, 'Robin laughs with the whole face. Robin has been to eleven towns this year and says Merrow is the only one with a smell you could get fond of.', '“We pack up at six,” says Robin. The cars have stopped. You’re about an arm’s length apart.'],
     choices: [
       { say: 'Close the arm’s length', note: 'Kissed Robin at the fair', set: (s) => { s.robin = 2; }, next: 'letter',
         after: 'It’s a good one. Somewhere in the middle of it a bumper car rolls backwards and neither of you looks. At six the lorries go. There’s a square of yellow grass where the fair was, and a phone number on your arm that you copy into three different places.' },
@@ -259,7 +291,7 @@ const SCENES = {
   },
 
   wheel: {
-    age: 18, place: 'wheel', cast: ['robin', 'you'],
+    age: 18, place: 'wheel', cast: ['robin', 'you'], fuse: { ask: 'Say something', secs: 9, idle: 2, late: 'Neither of you says it in time.' },
     text: ['The fair comes for a week. On the last night Robin, who’s been working the big wheel, lets you on for nothing, climbs in beside you, and forgets to tell anybody. So at midnight somebody switches it off.', 'You’re at the very top. Robin looks down at Merrow and laughs with the whole face. Robin has been to eleven towns this year and says this is the only one with a smell you could get fond of.', '“We pack up at six,” says Robin. The seat has stopped swinging. You’re about an arm’s length apart.'],
     choices: [
       { say: '“It’s cold,” you say, and move up', note: 'Kissed Robin on the big wheel', set: (s) => { s.robin = 2; }, next: 'letter',
@@ -272,7 +304,7 @@ const SCENES = {
   },
 
   gallopers: {
-    age: 18, place: 'gallopers', weather: 'rain', cast: ['robin', 'you'],
+    age: 18, place: 'gallopers', weather: 'rain', cast: ['robin', 'you'], fuse: { ask: 'You’re level', secs: 9, idle: 2, late: 'And then you’re not level any more.' },
     text: ['The fair comes for a week, and it rains for all seven days of it. On the last night you’re the only customer. Robin, who minds the merry-go-round, looks at you, and at the rain, and starts it up anyway.', 'Robin takes the horse beside yours. Robin laughs with the whole face. Robin has been to eleven towns this year and says Merrow is the only one with a smell you could get fond of.', '“We pack up at six,” says Robin. When your horse goes up, Robin’s goes down, so you’re only level for a second at a time. You’re level now.'],
     choices: [
       { say: 'Don’t waste it', note: 'Kissed Robin on the merry-go-round', set: (s) => { s.robin = 2; }, next: 'letter',
@@ -294,7 +326,7 @@ const SCENES = {
     choices: [
       { say: 'Stay. Your name is on the door.', note: 'Stayed in Merrow', set: (s) => { s.path = 'harbour'; s.ines++; s.theo++; }, next: 'yard', show: { place: 'shed', cast: ['ines-teen', 'you'], sign: true },
         after: 'You write back, and it’s a nice letter, and you post it before you can read it twice. Then you walk down to the yard. Ines doesn’t look up. “You’ve put the S on backwards,” you tell her. “I know,” she says. “I wanted to see if you’d come and fix it.”' },
-      { say: 'Take the train to the city', note: 'Took the train to the city', set: (s) => { s.path = 'city'; }, next: 'credit', show: { place: 'station', cast: ['mum', 'you'], leaving: true },
+      { say: 'Take the train to the city', note: 'Took the train to the city', set: (s) => { s.path = 'city'; }, next: 'thief', show: { place: 'station', cast: ['mum', 'you'], leaving: true },
         after: 'Mum makes sandwiches for about nine people. On the platform she does up your top button, undoes it again, and gets out of the way. The train goes into the tunnel, and when it comes out the other side there’s no sea. You hadn’t known it made a noise until it stopped.' },
       { say: 'Go with the tide', note: 'Went to sea', set: (s) => { s.path = 'sea'; s.brave++; }, next: 'stowaway', show: { place: 'ship', cast: ['you'], leaving: true },
         after: 'You have a bag, Grandad’s jumper, and eleven minutes. Mum runs the whole length of the quay, shouting something you can’t hear. You think it’s “stop”. It takes you a year to work out that it was “socks”.' },
@@ -316,15 +348,15 @@ const SCENES = {
   },
 
   storm: {
-    age: 31, place: 'quay', weather: 'storm', dark: true, cast: ['ines-adult', 'you'],
+    age: 31, place: 'quay', weather: 'storm', dark: true, cast: ['ines-adult', 'you'], fuse: { ask: 'There’s no time', secs: 9, idle: 3, late: 'You stand there a moment too long, and then it’s been decided.' },
     text: (s) => [`Theo has a boat of his own now. It’s the one Grandad finished.${s.yard === 'sold' ? ' Ines is home for a week, complaining about Portugal.' : ''}`, 'The sky goes the colour of slate, and one by one the boats come in, until every boat is in but his.', 'The lifeboat is up the coast with a tanker. It’ll be two hours. He hasn’t got two hours. Ines is holding your coat, and you can’t tell whether she’s giving it to you or keeping it.'],
     choices: [
-      { say: 'Go out for him. Now. On your own.', note: 'Went out for Theo alone', whole: true, set: (s) => { s.early = true; s.theo += 3; s.brave += 2; }, next: 'write', show: { place: 'boat', weather: 'storm', dark: true, cast: ['theo-adult'], alone: true },
-        after: ['You find him. People always ask that first. He’s holding on to the upturned hull, a mile past the Point, singing to keep awake. You get him over the side and into Grandad’s old jumper. You give him the oars, because he’s shivering, and rowing will warm him.', 'The wave after that isn’t a big one. It just comes from the wrong side.', 'Theo rows in after dark. He rows the whole way. He thinks you’re behind him in the stern, keeping quiet.'] },
-      { say: '“Ines,” you say. “Second pair of oars.”', note: 'Went out for Theo with Ines', if: (s) => s.ines >= 1, shut: 'You’d ask Ines to row with you, if you’d been a better friend.', set: (s) => { s.theo += 3; s.ines += 2; s.oars = true; }, next: 'robinback', show: { place: 'boat', weather: 'storm', dark: true, cast: ['ines-adult', 'theo-adult', 'you'] },
-        after: ['“Budge up,” says Ines, who has never in her life waited to be asked twice. It takes the pair of you four hours. You find him on the upturned hull, singing to keep awake. On the way in nobody has any breath for talking, so all three of you sing it, whatever it is.', 'Ines never gets the feeling back in two of her fingers. She says they were the two she used least.'] },
-      { say: 'Break the lock and light the lamp', note: 'Lit the lamp for Theo', if: (s) => s.book || s.truth, shut: 'There’s something about the lighthouse. If only you’d ever been told, or gone up to look.', set: (s) => { s.theo += 3; s.book = true; s.litOnce = true; }, next: 'robinback', show: { place: 'quay', weather: 'storm', dark: true, beam: true, cast: ['ines-adult', 'theo-adult', 'you'] },
-        after: ['A hundred and twelve steps, in the dark. You don’t count them. The kettle’s still there. The lamp takes three goes and most of the skin off your knuckles, and then it catches, and the whole bay jumps out of the dark like a photograph.', 'Theo says afterwards that he’d stopped rowing. He’d sort of put himself away. Then somebody turned the light on and showed him which way was home.'] },
+      { say: 'Go out for him. Now. On your own.', note: 'Went out for Theo alone', whole: true, set: (s) => { s.theo += 3; s.brave += 2; }, play: PLAY.alone, done: (s) => { s.early = !got(s, 'alone').won; s.saved = got(s, 'alone').won; }, next: (s) => (s.early ? 'write' : 'robinback'), show: { place: 'boat', weather: 'storm', dark: true, cast: (s) => (s.early ? ['theo-adult'] : ['you', 'theo-adult']), alone: true },
+        after: (s) => (s.saved ? ['You find him. He’s holding on to the upturned hull, a mile past the Point, singing to keep awake. You get him over the side and into Grandad’s old jumper.', 'The next wave isn’t a big one. It just comes from the wrong side, and for once in your life you’re looking the right way. You both lean, at the same moment, as if you’d practised it. It goes past like a bus.', 'You row in after dark. When you get to the steps you can’t let go of the oars, either of you, and Ines has to undo your fingers one at a time. “Idiots,” she says, to every finger.'] : ['You find him. People always ask that first. He’s holding on to the upturned hull, a mile past the Point, singing to keep awake. You get him over the side and into Grandad’s old jumper. You give him the oars, because he’s shivering, and rowing will warm him.', 'The wave after that isn’t a big one. It just comes from the wrong side.', 'Theo rows in after dark. He rows the whole way. He thinks you’re behind him in the stern, keeping quiet.']) },
+      { say: '“Ines,” you say. “Second pair of oars.”', note: 'Went out for Theo with Ines', if: (s) => s.ines >= 1, shut: 'You’d ask Ines to row with you, if you’d been a better friend.', set: (s) => { s.theo += 3; s.ines += 2; s.oars = true; }, play: PLAY.pair, next: 'robinback', show: { place: 'boat', weather: 'storm', dark: true, cast: ['ines-adult', 'theo-adult', 'you'] },
+        after: (s) => (got(s, 'pair').won ? ['“Budge up,” says Ines, who has never in her life waited to be asked twice. It takes the pair of you four hours. You find him on the upturned hull, singing to keep awake. On the way in nobody has any breath for talking, so all three of you sing it, whatever it is.', got(s, 'pair').told && got(s, 'pair').score === 0 ? 'You bring that boat home without a scratch on it. Ines loses her hat, and mentions it every year on the anniversary.' : 'Ines never gets the feeling back in two of her fingers. She says they were the two she used least.'] : ['“Budge up,” says Ines, who has never in her life waited to be asked twice. You go over twice. The second time, it’s Theo who finds you, sitting on his upturned hull, singing. “Who’s rescuing who?” he says.', 'The three of you hang on to that hull and sing until the lifeboat comes. Ines never gets the feeling back in two of her fingers. She says they were the two she used least.']) },
+      { say: 'Break the lock and light the lamp', note: 'Lit the lamp for Theo', if: (s) => s.book || s.truth, shut: 'There’s something about the lighthouse. If only you’d ever been told, or gone up to look.', set: (s) => { s.theo += 3; s.book = true; s.litOnce = true; }, play: PLAY.theo, next: 'robinback', show: { place: 'quay', weather: 'storm', dark: true, beam: true, cast: ['ines-adult', 'theo-adult', 'you'] },
+        after: (s) => ['A hundred and twelve steps, in the dark. You don’t count them. The kettle’s still there. The lamp takes three goes and most of the skin off your knuckles, and then it catches, and the whole bay jumps out of the dark like a photograph.', got(s, 'theo').won ? 'Theo says afterwards that he’d stopped rowing. He’d sort of put himself away. Then somebody turned the light on and showed him which way was home.' : 'You keep losing him. Every time the light comes round he’s somewhere else. The boat goes on the rocks under the Point, and Theo doesn’t. He climbs out of the sea with one boot on, and shouts up at you to point that thing somewhere else, he can’t see a thing.'] },
       { say: 'Wait for the lifeboat', note: 'Waited for the lifeboat', set: (s) => { s.theo -= 3; }, next: 'robinback',
         after: 'They find him at midnight, alive. Everyone tells you that you did the right thing, and you did, and Theo is the first to say so. He sells the boat in the spring and moves inland, to a town with a ring road. He rings at Christmas.' },
     ],
@@ -361,12 +393,25 @@ const SCENES = {
     ],
   },
 
+  thief: {
+    age: 21, place: 'street', weather: 'rain', bike: true, cast: ['you'],
+    text: (s) => ['It’s Friday, it’s raining, and a boy on a bicycle has just taken your bag off your shoulder.', byGift(s, 'It’s got two years of songs in it. There isn’t another copy. It’s also got half a pie.', 'It’s got two years of drawings in it. There isn’t another copy. It’s also got half a pie.', 'It’s got two years of notebooks in it. There isn’t another copy. It’s also got half a pie.'), 'He looks back at you once. He’s not even going very fast. It’s a terrible bicycle.'],
+    choices: [
+      { say: 'Run', note: 'Chased a thief across the city', set: (s) => { s.brave++; }, play: PLAY.thief, next: 'credit', show: { bike: false, cast: ['you', 'juno-small'] },
+        after: (s) => (got(s, 'thief').won ? ['You get him by the canal, when his chain comes off. He’s about twelve. Neither of you can speak for a while, so you both just lean on the railings.', '“It’s only paper,” he says, holding out the bag. He’s eaten the pie. You find you’ve got enough for another one, and you get two.'] : ['You lose him by the canal, with a stitch, and one shoe full of puddle. You walk home the long way. You don’t sleep.', 'In the morning the bag’s on your doorstep. The pie’s gone. Everything else is there, and on the top page, in pencil, in very bad handwriting, somebody has put: “The third one is the best.”']) },
+      { say: 'Shout something clever', note: 'Shouted at a thief', set: () => {}, next: 'credit',
+        after: 'What comes out is “That’s my pie!” He stops. He actually stops. He looks in the bag, takes out the pie, thinks about it, and puts it back. Then he hangs the whole thing on somebody’s gate and rides off, shaking his head, like a man who’s been given too much change.' },
+      { say: 'Let him go, and start again', note: 'Started again from nothing', set: () => {}, next: 'credit',
+        after: 'You go home and sit down and do it all again, from memory. Most of it won’t come. What does come turns out to be the good bits. You think about that boy quite often, and hope the rest was some use to him, if only to stand on.' },
+    ],
+  },
+
   curtain: {
-    age: 30, place: 'hall', cast: ['you'],
+    age: 30, place: 'hall', cast: ['you'], fuse: { ask: 'The curtain’s going up', secs: 9, idle: 2, late: 'You’re still holding the phone when the light hits you.' },
     text: (s) => [byGift(s, 'There are two thousand people on the other side of a curtain, and they’ve all come to hear you.', 'There are two hundred people on the other side of a curtain, a mayor among them, all come to see a building you drew from nothing.', 'There are two hundred people on the other side of a curtain, and in one of their pockets is an envelope with your name in it.'), 'The phone in the corridor is for you. It’s Theo.', '“Mum’s had a fall,” he says. “She’s all right. She told me not to ring. She’s all right, but she’s asking what time your train gets in, and I said, what train?”'],
     choices: [
-      { say: 'Go now. There’s a last train.', note: 'Caught the last train home to Mum', set: (s) => { s.mum += 2; s.theo++; s.fame = Math.max(0, s.fame - 1); }, next: (s) => (s.partner ? 'offer' : 'stairs'), show: { place: 'station', cast: ['you'], dark: true },
-        after: 'The curtain goes up without you. Somebody else does it, and does it well. Mum is in bed with her arm in a sling, livid. “I told him not to ring.” Then she moves over to make room. You get eleven more days, and she beats you at cards on ten of them.' },
+      { say: 'Go now. There’s a last train.', note: (s) => (got(s, 'train').won ? 'Caught the last train home to Mum' : 'Got home to Mum on a milk lorry'), set: (s) => { s.mum += 2; s.theo++; s.fame = Math.max(0, s.fame - 1); }, play: PLAY.train, stand: { place: 'station', cast: ['you'], dark: true }, next: (s) => (s.partner ? 'offer' : 'stairs'), show: { place: 'station', cast: ['you'], dark: true },
+        after: (s) => (got(s, 'train').won ? 'The curtain goes up without you. Somebody else does it, and does it well. You fall in through the last door with one arm still outside. Mum is in bed with her arm in a sling, livid. “I told him not to ring.” Then she moves over to make room. You get eleven more days, and she beats you at cards on ten of them.' : ['You miss it by the length of the guard’s flag. You stand there. Then you walk out to the ring road in your good shoes and hold your thumb out until a milk lorry stops.', 'You’re home by six, smelling of yoghurt. Mum is in bed with her arm in a sling, livid. “I told him not to ring,” she says, and moves over to make room. “What’s that smell?” You get ten more days, and she beats you at cards on nine of them.']) },
       { say: 'Ask Theo to hold the phone where she can hear', note: 'Let Mum listen down the phone', set: (s) => { s.mum += 2; s.theo++; }, next: (s) => (s.partner ? 'offer' : 'stairs'), show: { curtain: 'open' },
         after: (s) => ['Somebody finds a long enough wire. You do the whole thing for a roomful of strangers and one more. When it’s over there’s clapping, and underneath it, very small, from a long way off, somebody saying, “That’s mine, that is.”', 'You go home on Thursday. She has until the spring, and you’re there for most of it.'] },
       { say: 'Go on, and catch the first train in the morning', note: 'Went on stage, and caught the morning train', set: (s) => { s.fame++; s.late = true; }, next: (s) => (s.partner ? 'offer' : 'stairs'), show: { curtain: 'open' },
@@ -418,12 +463,26 @@ const SCENES = {
     age: 29, place: 'port', cast: ['you'],
     text: ['The letter was posted in March, and it’s been to six ports looking for you. It’s August.', '“Mum’s not so good,” writes Theo. “She says not to tell you. I’m telling you. Also I’m getting married on the 14th and I’ve got nobody to stand next to me, and I’m not asking anybody else. No pressure. That’s a lie. T.”', 'You look at the calendar behind the bar. It’s the 9th. You could do it in four days, if you paid with everything you’ve got.'],
     choices: [
-      { say: 'Pay with everything you’ve got', note: 'Got home for Theo’s wedding', set: (s) => { s.theo += 3; s.mum += 2; }, next: 'halcyon', show: { place: 'quay', cast: ['theo-adult', 'you', 'mum-old'], bunting: true },
+      { say: 'Pay with everything you’ve got', note: 'Got home for Theo’s wedding', set: (s) => { s.theo += 3; s.mum += 2; }, next: 'gale', show: { place: 'quay', cast: ['theo-adult', 'you', 'mum-old'], bunting: true },
         after: ['Two planes, a lorry full of onions, and a bus. You walk into the church during the wrong hymn with salt on your boots. Theo turns round. He doesn’t say anything. He just points next to him, where he’s left a gap. He’d left it all along.', 'Afterwards Mum dances with you in the kitchen, for one song, holding on to the worktop. It’s the last time. You both know, so you both complain about the song.'] },
-      { say: 'Send the money instead', note: 'Sent money to the wedding', set: (s) => { s.gap = true; }, next: 'halcyon',
+      { say: 'Send the money instead', note: 'Sent money to the wedding', set: (s) => { s.gap = true; }, next: 'gale',
         after: 'It’s a lot of money, and it does a lot of good. The doctor is the best there is, and Mum gets two more years. There’s a photograph of the wedding. Everyone’s squashed up on the left, laughing, and on the right there’s a gap about as wide as you.' },
-      { say: 'Write back and explain', note: 'Missed the wedding', set: (s) => { s.theo -= 3; s.gap = true; s.late = true; }, next: 'halcyon',
+      { say: 'Write back and explain', note: 'Missed the wedding', set: (s) => { s.theo -= 3; s.gap = true; s.late = true; }, next: 'gale',
         after: 'You’re good at letters by now. You explain about contracts, and tides, and how next year will be easier. It’s three pages. Theo’s answer finds you in the spring. “Fair enough,” it says. The envelope has a black edge.' },
+    ],
+  },
+
+  gale: {
+    age: 33, place: 'ship', weather: 'storm', dark: true, cast: ['you'],
+    text: ['The captain’s broken his arm. The mate’s being sick into a bucket, with great dignity. The Halcyon is going up waves the way you’d go up stairs, and falling off the top.', 'There’s a hole in the weather, about a mile wide, with stars in it. It’s closing.', '“Who’s steering?” somebody shouts. You look round to see. Everybody’s looking at you.'],
+    fuse: { ask: '“Who’s steering?”', secs: 9, idle: 1, late: 'By the time you’ve opened your mouth, the hole’s got smaller.' },
+    choices: [
+      { say: 'Take the wheel and go for the gap', note: (s) => (got(s, 'gale').won ? 'Steered the Halcyon through the gap' : 'Very nearly steered the Halcyon through the gap'), set: (s) => { s.brave++; }, play: PLAY.gale, next: 'halcyon', show: { weather: 'clear', dark: false, lamps: true },
+        after: (s) => (got(s, 'gale').won ? ['You come out of the other side into flat calm and starlight, so suddenly that the cook falls over. Nobody cheers. They all just stand there, touching things.', 'The captain looks at the wheel, and at your hands, which won’t come off it. “Leave them there a bit,” he says. “It suits you.”'] : ['You very nearly do it. The last one comes over the front like a house. It takes the mast, the chickens, and the captain’s piano, and then, quite gently, it puts you down on the other side.', 'Everybody’s there. You count them, and then you count them again. You’ll be counting people for the rest of your life.']) },
+      { say: 'Turn her round and run', note: 'Ran before the storm', set: () => {}, next: 'halcyon', show: { weather: 'rain', dark: false },
+        after: 'It costs you nine days and a cargo of pianos. You put them over the side yourselves, one at a time, and every one of them plays something on the way in. The owners are furious. Everybody’s mother gets a letter saying they’re well.' },
+      { say: 'Fetch the captain, broken arm and all', note: 'Steered with the captain’s good arm', set: () => {}, next: 'halcyon', show: { weather: 'clear', dark: false, lamps: true },
+        after: 'He takes one side of the wheel and you take the other. He never says left or right, he just leans, and after an hour or so you find you’re leaning first. It’s morning before either of you notices that he let go some time ago, and has been drinking tea.' },
     ],
   },
 
@@ -462,8 +521,8 @@ const SCENES = {
     age: 56, place: (s) => (s.path === 'city' ? 'flat' : s.van ? 'field' : 'quay'), van: (s) => s.van, carousel: (s) => s.partner && s.path === 'harbour', cast: ['juno-grown', 'you'],
     text: ['Juno has a letter. She’s had it for nine days, and she’s been leaving it in places where you’ll find it.', 'She’s eighteen. She has Robin’s laugh, and your way of standing in a doorway as though it had been built round you. The letter is from a long way off, and it says yes.', '“It’s only if you don’t mind,” she says.'],
     choices: [
-      { say: 'Do up her top button, and let her go', note: 'Let Juno go', set: (s) => { s.gone = 'let'; }, next: 'sale', show: { place: 'station', cast: ['juno-grown', 'you'], leaving: true, van: false, carousel: false },
-        after: 'You do up her top button, undo it again, and get out of the way. You get home and lay the table for three, and then you just stand there. She rings on Sunday. She rings every Sunday. She tells you things down that phone that she’d never have told you across a table.' },
+      { say: 'Do up her top button, and let her go', note: 'Let Juno go', set: (s) => { s.gone = 'let'; }, play: PLAY.lunch, stand: { place: 'station', cast: ['juno-grown', 'you'], van: false, carousel: false }, next: 'sale', show: { place: 'station', cast: ['juno-grown', 'you'], leaving: true, van: false, carousel: false },
+        after: (s) => (!got(s, 'lunch').told ? 'You do up her top button, undo it again, and get out of the way.' : got(s, 'lunch').won ? 'You run the whole length of the platform, at fifty-six, in the wrong shoes, and get them in through the window with about a foot to spare. She’s laughing so much that she can’t say goodbye, which is a good way to do it.' : 'You run the whole length of the platform and you don’t make it. So you sit on the bench at the end and eat them yourself. They’re very good. There were enough for nine.') + ' You get home and lay the table for three, and then you just stand there. She rings on Sunday. She rings every Sunday. She tells you things down that phone that she’d never have told you across a table.' },
       { say: 'Tell her the truth: you’d rather she stayed', note: 'Asked Juno to stay', set: (s) => { s.gone = 'stayed'; }, next: 'sale',
         after: 'She looks at you for a long time. “All right,” she says, and puts the letter in a drawer, and it’s never mentioned again. She’s cheerful. She’s kind to you. Some nights you hear her walking up and down, up and down, about the length of a railway platform.' },
       { say: 'Offer to go with her, just until she’s settled', note: 'Went along to settle Juno in', set: (s) => { s.gone = 'settled'; }, next: 'sale', show: { place: 'station', cast: ['juno-grown', 'you'], leaving: false, van: false, carousel: false },
@@ -556,11 +615,11 @@ const SCENES = {
       `There are three boats still out. You counted them from the window, the way you always do${s.lamp === 'gone' ? ', and past them the Point, where there’s a restaurant, and no light at all' : ''}.`,
       'Down in the terrace somebody has started shouting, and it isn’t an argument. You’d know that sound anywhere. Somebody’s on their way.'],
     choices: [
-      { say: 'Get your coat. It’s a hundred and twelve steps.', note: 'Climbed up and lit the lamp', if: (s) => s.lamp === 'kept', set: (s) => { s.end = 'climbed'; }, next: 'write', hold: 'lamp', show: { place: 'lamp', cast: ['you'], candle: false, biglamp: false },
+      { say: 'Get your coat. It’s a hundred and twelve steps.', note: 'Climbed up and lit the lamp', if: (s) => s.lamp === 'kept', set: (s) => { s.end = 'climbed'; }, next: 'write', hold: 'lamp', later: PLAY.boats, show: { place: 'lamp', cast: ['you'], candle: false, biglamp: false },
         after: ['You don’t count them. You stop twice, and pretend to the stairs that you’re admiring the view.', 'It’s all still there. The chair, the kettle, the lamp as big as a wardrobe. Your hands know what to do.'] },
       { say: 'Give Juno the key', note: 'Sent Juno up to light the lamp', if: (s) => s.lamp === 'kept' && junoIsClose(s) && s.gone !== 'stayed', shut: null, set: (s) => { s.end = 'passed'; }, next: 'write', show: { cast: ['you'], candle: true, beam: true },
         after: ['“It’s a hundred and twelve steps,” you tell her. “Don’t count them.” She’s gone before you’ve finished.', 'You stand at the window and count them for her. You get to a hundred and twelve, and nothing. A hundred and thirteen, and nothing. And then the whole bay jumps out of the dark.', 'She comes back soaked and grinning, with the book under her coat. “It’s your turn,” she says. “I only did the stairs.”'] },
-      { say: 'Light the great lamp in your front window', note: 'Lit the lamp in the front window', if: (s) => s.lamp === 'home', shut: null, set: (s) => { s.end = 'window'; }, next: 'write', hold: 'lamp', show: { biglamp: true, candle: false },
+      { say: 'Light the great lamp in your front window', note: 'Lit the lamp in the front window', if: (s) => s.lamp === 'home', shut: null, set: (s) => { s.end = 'window'; }, next: 'write', hold: 'lamp', later: PLAY.boats, show: { biglamp: true, candle: false },
         after: ['You’ve kept it filled. You never told anybody that. You’ve kept it filled and trimmed for twenty years, and polished the glass on Sundays, and told people it was an ornament.'] },
       { say: 'Knock on every door in the terrace', note: 'Got the whole street to light a candle', if: (s) => s.lamp === 'gone', shut: null, set: (s) => { s.end = 'street'; }, next: 'write', show: { place: 'quay', weather: 'storm', dark: true, candle: false, candles: true, cast: ['crowd', 'you'] },
         after: ['“Candles,” you say, at every door. “In the front window. All of them. Now.” You’re eighty-four, in your slippers, in the rain. Nobody argues.', 'One window, then six, then the whole terrace, then the street behind. From out at sea, somebody tells you later, it looked as if the town had opened its eyes. Three boats come in along it like people coming up a church.'] },
@@ -575,7 +634,7 @@ const SCENES = {
     age: (s) => (s.early ? 31 : 84), place: 'lamp', weather: (s) => (s.early ? 'clear' : 'storm'), dark: true, night: true, lit: true, beam: true, bookOpen: true, cast: (s) => (s.early ? ['ines-adult', 'theo-adult'] : ['you']), ask: 'line',
     text: (s) => (s.early
       ? ['The lamp is lit on the Point that night, though nobody ever finds out who broke the lock. Ines still has the brick in her hand.', 'There’s a book up there. A date, a line, a name. Theo holds the pen for a long time. “What would you have put?” he says, to the empty chair.']
-      : [`${{ climbed: 'There’s a book. There’s always been a book.', passed: 'You turn to the last page with writing on it, and then to the next one.', window: 'The book’s on the shelf. It came with the lamp.', street: 'The book’s in the kitchen drawer. It was the one thing Theo got out of the skip.', candle: s.lamp === 'gone' ? 'The book’s in the kitchen drawer. It was the one thing Theo got out of the skip.' : 'The book’s beside you. You brought it down years ago, to keep it dry.' }[s.end]} A date, a line, a name.`, 'Three boats come in. Down in the terrace the shouting stops, and then somebody very small begins.', 'Somebody will read this one day, or nobody will. You pick up the pen.']),
+      : [`${{ climbed: 'There’s a book. There’s always been a book.', passed: 'You turn to the last page with writing on it, and then to the next one.', window: 'The book’s on the shelf. It came with the lamp.', street: 'The book’s in the kitchen drawer. It was the one thing Theo got out of the skip.', candle: s.lamp === 'gone' ? 'The book’s in the kitchen drawer. It was the one thing Theo got out of the skip.' : 'The book’s beside you. You brought it down years ago, to keep it dry.' }[s.end]} A date, a line, a name.`, boatsIn(s) + ' Down in the terrace the shouting stops, and then somebody very small begins.', 'Somebody will read this one day, or nobody will. You pick up the pen.']),
     next: 'ending' },
 };
 
@@ -619,6 +678,7 @@ const AFTERMATH = [
   (s) => (s.early ? 'Theo never sold the boat.' : s.debt === 'stood' ? 'Theo pulled forty-four people out of the sea. He kept a list, and your name’s at the top of it.' : s.debt === 'gave' ? 'Theo’s last envelope came on the first of the month, as usual.' : s.theo >= 3 ? 'Theo sits in your kitchen on Saturdays. He still has facts about squid.' : s.theo <= -2 ? 'Theo came to the funeral. He sat at the back, next to an empty seat.' : 'Theo told the squid one at the funeral. It went down well.'),
   (s) => (s.early ? null : s.kids ? 'A hundred and sixty children learned the sea from you. Somebody still has your hat.' : s.juno === 'daughter' ? (s.gone === 'stayed' ? 'Juno has the house now. The letter’s still in the drawer.' : 'Juno does up strangers’ top buttons, on trains, if they look as if they need it.') : s.juno === 'mine' || s.juno === 'latch' ? (s.gone === 'stayed' ? 'Juno closed her place for the day. She left the music on.' : 'Juno still uses your mug. She keeps it exactly where she put it.') : s.juno === 'limes' ? 'Juno planted a lime tree. It isn’t the right weather for it. It doesn’t seem to know.' : s.forgiven ? 'Juno still writes now and then. She doesn’t need an answer.' : 'Juno lives four streets from somewhere you used to live. You never knew.'),
   (s) => (s.early || s.end === 'dark' ? null : { climbed: `${s.theo <= -2 ? 'They' : 'Theo'} found you in the morning. The kettle was still warm.`, passed: 'Juno goes up on bad nights. She says she isn’t counting.', window: 'The lamp’s still in the front window. People slow down when they walk past.', street: 'They do it every winter now, the whole terrace, whether the power’s out or not.', candle: 'The man with the hat comes by every year. He brings candles.' }[s.end]),
+  (s) => (s.early || !['climbed', 'window'].includes(s.end) || !got(s, 'boats').told ? null : got(s, 'boats').score === 3 ? 'Eleven people walked home off those three boats. At the funeral they took up two whole rows.' : 'There’s a name cut into the harbour wall. Somebody leaves flowers under it every winter, and somebody else leaves a lamp.'),
   (s) => (s.end === 'dark' ? 'Down in the terrace somebody was born that night, in the dark, and shouted until it was light.' : null),
 ];
 
@@ -629,6 +689,8 @@ const VOICES = [
     when: (s) => s.early || Math.abs(s.theo) >= 2,
     text: (s) => (s.early
       ? [`I’m eighty-one. ${s.name} was thirty-one. I’ve done that sum a lot of different ways.`, 'I kept the jumper. I went back out in that boat the next spring, because somebody had to, and I’ve been out in it since for every one that was late coming home. I’ve never told anybody why I sing. It’s so that if there’s someone behind me, they’ll know I haven’t stopped rowing.']
+      : s.saved && s.debt !== 'no'
+        ? [`There was a wave out there with both our names on it. I’ve thought about it most days since. ${s.name} leaned, and I leaned, and it went past.`, 'And that’s all I know about anything, really. You can’t stop them coming. I tell the young ones this, on the boat. You just want somebody in there with you who leans when you do.']
       : s.theo <= -2
         ? [`I always rang at Christmas, and ${s.name} always picked up. We’d do the weather. Then we’d do the football, which neither of us follows.`, 'I used to hold on to the phone for a bit afterwards, in case. I think we both did. You can hear it, when somebody hasn’t hung up. That was us, that was. Two people listening to each other not hang up.']
         : s.window === 'silent'
@@ -680,4 +742,4 @@ const VOICES = [
 // Words offered on the last page, for anyone who doesn’t know what to say
 const LINES = ['It goes quicker than you think. Bring a coat.', 'Good morning, whoever you are.', 'Knock on the door. They’d like it if you did.', 'Mind the third step.', 'I had help.'];
 
-const newLife = (before) => ({ v: 1, name: 'You', look: 0, before: before || null, theo: 0, ines: 0, mum: 0, robin: 0, brave: 0, fame: 0, notes: [], saw: [], took: [], turns: {}, at: 'birth' });
+const newLife = (before) => ({ v: 1, name: 'You', look: 0, before: before || null, theo: 0, ines: 0, mum: 0, robin: 0, brave: 0, fame: 0, notes: [], saw: [], took: [], turns: {}, got: {}, at: 'birth' });

@@ -6,7 +6,7 @@
 // (lamps, candles, the sun) use their colour as it is.
 
 const Art = (() => {
-  let cv, g, W = 0, H = 0, u = 1, cx = 0, t = 0, now = {}, was = null, fade = 1, hour = 5.2, hourTo = 5.2, storm = 0, still = false, hint = -1, lampOn = 0, pal, running = false, last = 0;
+  let cv, g, W = 0, H = 0, u = 1, cx = 0, t = 0, now = {}, was = null, fade = 1, hour = 5.2, hourTo = 5.2, storm = 0, still = false, hint = -1, lampOn = 0, pal, running = false, last = 0, guest = null, wasStill = false;
   const TAU = Math.PI * 2, mixN = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
@@ -42,7 +42,7 @@ const Art = (() => {
   // ── Shapes ──
   const X = (x) => cx + x * u, Y = (y) => y * u;
   function poly(pts, fill) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fillStyle = fill; g.fill(); }
-  function rect(x, y, w, h, fill, r = 0) { g.fillStyle = fill; if (!r) { g.fillRect(x, y, w, h); return; } g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }
+  function rect(x, y, w, h, fill, r = 0) { g.fillStyle = fill; if (!r) { g.fillRect(x, y, w, h); return; } g.beginPath(); g.roundRect(x, y, w, h, Math.max(0, r)); g.fill(); }
   function disc(x, y, r, fill) { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, TAU); g.fillStyle = fill; g.fill(); }
   function oval(x, y, rx, ry, fill, rot = 0) { g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), rot, 0, TAU); g.fillStyle = fill; g.fill(); }
   function line(pts, stroke, w, cap = 'round') { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.strokeStyle = stroke; g.lineWidth = w; g.lineCap = cap; g.lineJoin = 'round'; g.stroke(); }
@@ -319,6 +319,12 @@ const Art = (() => {
       [[34, 1], [58, 1.25], [-74, 1.1], [92, 1]].forEach(([x, s], i) => palm(X(x), Y(84), s, i)); company(Y(88), { x: 10 }); ground(Y(90)); gulls(3, 10); rain(rainy());
     },
 
+    street() {
+      sky(0, 0, W, H, Y(74)); [[0.62, '#5A6386', 1.5], [0.86, '#444C70', 1.15]].forEach(([k, c, s], L) => { let x = -4 * u, i = 0; while (x < W) { const w = (11 + rnd(i + L * 20) * 9) * s * u, h = (30 + rnd(i + L * 31) * 26) * u * (1.2 - k * 0.4), y = Y(76) - h; rect(x, y, w + 0.5, h, T(c)); for (let r = 0; r < h / (6 * u) - 1; r++) for (let q = 0; q < w / (5 * u) - 1; q++) if (rnd(i * 13 + r * 7 + q * 3 + L) < 0.42) rect(x + (1.6 + q * 5) * u, y + (2.4 + r * 6) * u, 2.4 * u, 3 * u, `rgba(255,214,130,${0.35 + 0.5 * k})`); x += w; i++; } }); terrace(X(74), Y(80), 14, 0.6, 1.1); rect(0, Y(80), W, H, T('#3E4260')); rect(0, Y(80), W, 1.4 * u, T('#6A6F92')); [-30, 30].forEach((x) => { line([[X(x), Y(84)], [X(x), Y(44)], [X(x) + 5 * u, Y(42)]], T('#20253C'), 1.2 * u); disc(X(x) + 5 * u, Y(43), 1.6 * u, '#FFE9A8'); glow(X(x) + 5 * u, Y(43), 30 * u, GLOW, 0.5); poly([[X(x) + 5 * u, Y(43)], [X(x) - 7 * u, Y(84)], [X(x) + 17 * u, Y(84)]], 'rgba(255,233,168,.07)'); });
+      if (now.bike) { const x = X(22) + (still ? 6 : sceneT() * 5) * u, y = Y(86); if (x < W + 20 * u) { [-5, 5].forEach((q) => { g.beginPath(); g.arc(x + q * u, y - 3.4 * u, 3.2 * u, 0, TAU); g.strokeStyle = T('#C9CED6'); g.lineWidth = 0.6 * u; g.stroke(); }); line([[x - 5 * u, y - 3.4 * u], [x - 1 * u, y - 9 * u], [x + 4 * u, y - 9 * u], [x + 5 * u, y - 3.4 * u]], T('#B8433F'), 0.8 * u); line([[x - 1 * u, y - 10 * u], [x + 1.6 * u, y - 5 * u - wob(9) * u]], T('#262B40'), 1.5 * u); line([[x - 1.6 * u, y - 10.6 * u], [x + 1 * u, y - 17 * u]], T('#6B7C9A'), 3.6 * u); line([[x + 0.8 * u, y - 15.6 * u], [x + 4.6 * u, y - 10.4 * u]], T('#6B7C9A'), 1.4 * u); disc(x + 1.8 * u, y - 20 * u, 2.3 * u, T(SKIN[2])); oval(x + 1.4 * u, y - 21.2 * u, 2.5 * u, 1.5 * u, T('#3A2A22')); rect(x - 5 * u, y - 15 * u, 4.6 * u, 4.4 * u, T('#F5B52E'), 0.8 * u); } }
+      company(Y(88), { x: now.bike ? -10 : 0 }); ground(Y(90)); rain(rainy());
+    },
+
     field() {
       outside(false); for (let i = 0; i < 3; i++) { const y = Y(58 + i * 8); g.beginPath(); g.moveTo(-10, H); for (let x = -10; x <= W + 10; x += 14) g.lineTo(x, y + Math.sin(x / ((34 + i * 9) * u) + i * 2.4) * (4 - i) * u); g.lineTo(W + 10, H); g.closePath(); g.fillStyle = T(['#8FA868', '#769757', '#5D8049'][i]); g.fill(); if (i < 2) for (let k = 0; k < 24; k++) disc(X(-110 + k * 10), y + Math.sin(X(-110 + k * 10) / ((34 + i * 9) * u) + i * 2.4) * (4 - i) * u, (1.4 + rnd(k + i * 7) * 1.5) * u, T('#4A6B40')); }
       if (now.carousel) carousel(X(Math.min(W / u / 2 - 14, 34)), Y(84), 0.9); if (now.van) van(X(Math.max(-W / u / 2 + 13, -34)), Y(86), !now.carousel); if (now.car) { const park = now.car === 'still', a = still ? 0 : t * 0.6, x = park ? X(0) : X(0) + Math.cos(a) * 15 * u, y = park ? Y(84) : Y(80) + Math.sin(a) * 2.4 * u, f = park ? 1 : Math.sin(a) > 0 ? -1 : 1; if (!park) { g.beginPath(); g.ellipse(cx, Y(83), 21 * u, 5 * u, 0, 0, TAU); g.strokeStyle = T('#C9B45C', 0.7); g.lineWidth = 4 * u; g.stroke(); } g.save(); g.translate(x, y); if (park) g.rotate(wob(1.6) * 0.025); g.scale(f, 1); [-1, 1].forEach((s, i) => { disc(s * 3.2 * u, -13 * u, 2.3 * u, T(i ? SKIN[now.look || 0] : SKIN[0])); disc(s * 3.2 * u, -14.2 * u, 2 * u, T('#E8E6E2')); }); rect(-15 * u, -10 * u, 31 * u, 9.6 * u, T('#D9A24E'), 3 * u); g.beginPath(); g.moveTo(-9 * u, -10 * u); g.lineTo(-6 * u, -18 * u); g.lineTo(7 * u, -18 * u); g.lineTo(11 * u, -10 * u); g.closePath(); g.strokeStyle = T('#D9A24E'); g.lineWidth = 1.5 * u; g.stroke(); [-8, 9].forEach((q) => disc(q * u, -0.6 * u, 3 * u, T('#22263A'))); g.restore(); if (!park) for (let i = 0; i < 6; i++) if (still || rnd(i + Math.floor(t * 6)) > 0.6) glow(x + (rnd(i + 3) - 0.5) * 26 * u, y - (16 + rnd(i) * 7) * u, 4 * u, '#BFE9FF', 0.7); } else company(Y(88), {});
@@ -356,21 +362,27 @@ const Art = (() => {
   function drape(side, wide) { const w = 42 * wide * u, x0 = side < 0 ? X(-6) - w + (wide > 1 ? 0 : -14 * u) : X(6) + (wide > 1 ? 0 : 14 * u); const from = side < 0 ? -10 : x0, to = side < 0 ? x0 + w : W + 10, n = Math.ceil((to - from) / (6 * u)); for (let i = 0; i < n; i++) { const x = side < 0 ? to - (i + 1) * 6 * u : from + i * 6 * u; rect(x, 0, 6.2 * u, Y(82) + wob(0.6, i) * 0.3 * u, T(i % 2 ? '#9C2F3C' : '#B83C48')); } }
   function cityView(wx, wy, ww, wh) { sky(wx, wy, ww, wh, wy + wh); const lit = clamp(0.25 + pal.k * 1.4, 0.2, 0.75); [[0.5, '#7C86A6', 0.7], [0.72, '#5D678C', 0.85], [1, '#434B70', 1]].forEach(([k, c, s], L) => { let x = wx - 4 * u, i = 0; while (x < wx + ww) { const w = (5 + rnd(i + L * 20) * 6) * s * u, h = (13 + rnd(i + L * 31) * 23) * u * (1.15 - k * 0.42), y = wy + wh - h; rect(x, y, w + 0.5, h, T(c)); if (rnd(i + L * 9) > 0.72) rect(x + w * 0.42, y - 3 * u, 0.5 * u, 3 * u, T(c)); for (let r = 0; r < h / (3 * u) - 1; r++) for (let q = 0; q < w / (2.4 * u) - 1; q++) if (rnd(i * 13 + r * 7 + q * 3 + L) < lit * (0.35 + k * 0.45)) { g.fillStyle = `rgba(255,214,130,${0.35 + 0.5 * k})`; g.fillRect(x + (1 + q * 2.4) * u, y + (1.4 + r * 3) * u, 1.1 * u, 1.4 * u); } x += w; i++; } }); }
 
-  const NIGHTS = { wheel: 20.75, gallopers: 21.1 }; // the two places that are always seen after dark
+  const NIGHTS = { wheel: 20.75, gallopers: 21.1, street: 21.6 }; // the places that are always seen after dark
   // ── Running ──
   function size() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; u = H / 100; cx = W / 2; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0); if (was) was = null; draw(); }
   function draw() {
-    if (!W || !H) return; tints = {}; hz0 = 57; pal = light(NIGHTS[now.place] || hour, storm, now.dark); if (NIGHTS[now.place]) pal.k *= 0.42; g.globalAlpha = 1; (PLACES[now.place] || PLACES.title)();
+    if (!W || !H) return; tints = {}; hz0 = 57; if (guest) { pal = light(guest.hour, guest.dark ? 1 : 0, guest.dark); pal.k *= guest.lift; g.globalAlpha = 1; guest.draw(); return; } pal = light(NIGHTS[now.place] || hour, storm, now.dark); if (NIGHTS[now.place]) pal.k *= 0.42; g.globalAlpha = 1; (PLACES[now.place] || PLACES.title)();
     if (was && fade < 1) { g.globalAlpha = 1 - fade; g.drawImage(was, 0, 0, W, H); g.globalAlpha = 1; }
   }
   function frame(ms) {
-    if (!running) return; const dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; t += dt; fade = Math.min(1, fade + dt / 1.1); if (fade >= 1) was = null; hour += (hourTo - hour) * Math.min(1, dt * 1.5); const st = now.weather === 'storm' ? 1 : now.weather === 'rain' ? 0.45 : 0; storm += (st - storm) * Math.min(1, dt * 2); draw(); requestAnimationFrame(frame);
+    if (!running) return; const dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; t += dt; fade = Math.min(1, fade + dt / 1.1); if (fade >= 1) was = null; hour += (hourTo - hour) * Math.min(1, dt * 1.5); const st = now.weather === 'storm' ? 1 : now.weather === 'rain' ? 0.45 : 0; storm += (st - storm) * Math.min(1, dt * 2); guest?.step(dt); draw(); requestAnimationFrame(frame);
   }
+  // What play.js borrows
+  const kit = { get canvas() { return cv; }, get g() { return g; }, get W() { return W; }, get H() { return H; }, get u() { return u; }, get cx() { return cx; }, get t() { return t; }, get pal() { return pal; }, get now() { return now; }, X, Y, T, css, mix, rgb, rect, poly, disc, oval, line, curve, glow, wob, rnd, clamp, mixN, flick, sky, sea, clouds, rain, snowfall, person, lighthouse, terrace, lobster, lens, GLOW, SKIN, HAIR };
   const start = () => { if (running || still) return; running = true; last = performance.now(); requestAnimationFrame(frame); };
   return {
     init(canvas) { cv = canvas; g = cv.getContext('2d'); still = matchMedia('(prefers-reduced-motion: reduce)').matches; now = { place: 'title', age: 0 }; storm = 0; size(); new ResizeObserver(size).observe(cv); document.addEventListener('visibilitychange', () => { if (document.hidden) running = false; else start(); }); document.fonts?.ready.then(draw); start(); },
     // Move to a new picture. `soft` keeps the clock of the scene going, for small changes.
     show(scene, h, soft) { if (!still && W) { was = document.createElement('canvas'); was.width = cv.width; was.height = cv.height; was.getContext('2d').drawImage(cv, 0, 0); fade = 0; } if (!soft) mark = t; now = scene; lampOn = scene.lampLit ? 1 : lampOn; if (!scene.keepLamp) lampOn = scene.lampLit ? 1 : 0; hint = -1; if (h !== undefined) hourTo = h; if (still) { hour = hourTo; storm = now.weather === 'storm' ? 1 : now.weather === 'rain' ? 0.45 : 0; draw(); } },
+    kit,
+    // While a game is on, it draws everything. It moves even where the pictures sit still, because somebody pressed Go.
+    takeOver(game) { size(); guest = game; wasStill = still; still = false; was = null; now = game.scene; storm = game.dark ? 1 : 0; start(); },
+    release() { guest = null; still = wasStill; if (still) running = false; },
     jump(h) { hour = hourTo = h; }, hint(i) { hint = i; if (still) draw(); }, lamp(k) { lampOn = k; if (still) draw(); }, get still() { return still; },
     // for the picture you can keep: one drawing at a given size, hour and scene
     snapshot(w, h, scene, hr, paint) { const keep = [cv, g, W, H, u, cx, now, hour, storm, was, fade, lampOn, mark], c = document.createElement('canvas'); c.width = w; c.height = h; cv = c; g = c.getContext('2d'); W = w; H = h; u = H / 100; cx = W / 2; now = scene; hour = hr; storm = 0; was = null; mark = t - 20; draw(); paint && paint(g, w, h); [cv, g, W, H, u, cx, now, hour, storm, was, fade, lampOn, mark] = keep; tints = {}; pal = light(hour, storm, now.dark); return c; },

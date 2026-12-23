@@ -79,6 +79,19 @@ button { cursor: pointer; touch-action: manipulation; }
 @media (min-aspect-ratio: 11/10) { .title h1 { font-size: clamp(2.6rem, 15.5vh, 8.2rem); } .title #words { align-content: stretch; } }
 @media (min-aspect-ratio: 11/10) and (max-height: 520px) { .title h1 { font-size: 13vh; } .title #words { padding-top: 5vh; padding-bottom: 1rem; } .title .start { padding-top: .6rem; } .title .start .row { margin-top: .6rem; } }
 
+/* While you're playing, the picture is everything */
+.play #game { display: block; }
+.play #pic { position: absolute; inset: 0; }
+.play #pic::after { display: none; }
+.play #pic canvas { touch-action: none; cursor: crosshair; }
+.play #words, .play #more { display: none; }
+#words .todo { margin: .9rem 0 .3rem; font-size: clamp(1.5rem, 6.4vw, 2rem); color: var(--lamp); }
+.fuse { height: .7rem; margin: 1rem 0 -.3rem; border-radius: .35rem; overflow: hidden; background: var(--raise); }
+.fuse i { display: block; height: 100%; border-radius: .35rem; background: var(--lamp); transform-origin: 0 50%; transition: transform .1s linear; }
+.fuse.low i { background: #FF6B57; }
+.fused .again { margin-top: .5rem; }
+.again:disabled { text-decoration: none; cursor: default; }
+
 /* Corner buttons */
 #bar { position: fixed; z-index: 2; top: calc(.6rem + env(safe-area-inset-top)); right: .75rem; display: flex; gap: .4rem; }
 #bar button { min-height: 2.5rem; padding: 0 .85rem; border: 0; border-radius: 2rem; background: rgba(14, 21, 48, .72); font-size: .9rem; font-weight: 600; }

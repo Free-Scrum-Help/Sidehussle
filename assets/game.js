@@ -37,8 +37,8 @@
   const caption = (at, age) => `${clock(age) === '12:00' ? 'Midday' : `${clock(age)} ${partOfDay(age)}`}. ${SCENES[at]?.born ? 'You are about to arrive.' : at === 'name' ? 'You are brand new.' : s.early ? `You were ${spell(age)}.` : `You are ${spell(age)}.`}`;
 
   // ── The picture ──
-  const LOOKS = ['place', 'weather', 'cast', 'candle', 'beam', 'dark', 'wind', 'smashed', 'bench', 'ship', 'train', 'van', 'carousel', 'bar', 'biglamp', 'tarp', 'lit', 'bookOpen', 'chairs', 'bundle', 'bread', 'snow', 'tray', 'seal', 'adrift', 'lobsters', 'step', 'launch', 'bunting', 'car'];
-  const SAY = { title: 'A lighthouse on a headland at daybreak, its beam going round over the sea.', room: 'A bedroom with a window over the harbour.', shed: 'Grandad’s boat shed, with a stove and a boat on trestles.', point: 'The lighthouse on the Point, with the town across the bay.', quay: 'The quay at Merrow: painted houses, small boats and the lighthouse.', boat: 'A small green rowing boat off the Point.', fair: 'Two bumper cars nose to nose under coloured lights.', station: 'A railway platform with a red train.', flat: 'A small flat in the city, with a sofa, a desk and a view of towers.', hall: 'The side of a stage, with a red curtain.', ship: 'The deck of a ship at sea.', port: 'A warm harbour with palm trees and a white house.', field: 'A field with low hills behind it.', lamp: 'The lamp room at the top of the lighthouse, glass all round.', parish: 'A jumble sale in the church hall, with bunting and tables of clothes.', beach: 'The beach below the lighthouse, with rocks and the tide going out.', wheel: 'The top of a big wheel at night, with the lights of Merrow underneath.', gallopers: 'A merry-go-round at night, in the rain, with the lights on.', portrait: 'Somebody looking straight at you, with the lighthouse behind them.' };
+  const LOOKS = ['place', 'weather', 'cast', 'candle', 'beam', 'dark', 'wind', 'smashed', 'bench', 'ship', 'train', 'van', 'carousel', 'bar', 'biglamp', 'tarp', 'lit', 'bookOpen', 'chairs', 'bundle', 'bread', 'snow', 'tray', 'seal', 'adrift', 'lobsters', 'step', 'launch', 'bunting', 'car', 'bike', 'lamps'];
+  const SAY = { title: 'A lighthouse on a headland at daybreak, its beam going round over the sea.', room: 'A bedroom with a window over the harbour.', shed: 'Grandad’s boat shed, with a stove and a boat on trestles.', point: 'The lighthouse on the Point, with the town across the bay.', quay: 'The quay at Merrow: painted houses, small boats and the lighthouse.', boat: 'A small green rowing boat off the Point.', fair: 'Two bumper cars nose to nose under coloured lights.', station: 'A railway platform with a red train.', flat: 'A small flat in the city, with a sofa, a desk and a view of towers.', hall: 'The side of a stage, with a red curtain.', ship: 'The deck of a ship at sea.', port: 'A warm harbour with palm trees and a white house.', field: 'A field with low hills behind it.', lamp: 'The lamp room at the top of the lighthouse, glass all round.', parish: 'A jumble sale in the church hall, with bunting and tables of clothes.', beach: 'The beach below the lighthouse, with rocks and the tide going out.', wheel: 'The top of a big wheel at night, with the lights of Merrow underneath.', gallopers: 'A merry-go-round at night, in the rain, with the lights on.', street: 'A wet city street at night, under a street lamp.', portrait: 'Somebody looking straight at you, with the lighthouse behind them.' };
   function picture(age, scene, change, soft) {
     const now = { age, name: s.name, look: s.look, gift: s.gift }; if (scene) LOOKS.forEach((k) => { if (scene[k] !== undefined) now[k] = val(scene[k], s); }); for (const k in change) now[k] = val(change[k], s);
     Art.show(now, hourOf(age), soft); canvas.setAttribute('aria-label', SAY[now.place] + (now.snow ? ' It’s snowing.' : now.weather === 'storm' ? ' There’s a storm.' : now.weather === 'rain' ? ' It’s raining.' : '')); Sound.scene(now.place, now.weather, 1 - Math.abs(hourOf(age) - 13) / 9);
@@ -60,11 +60,30 @@
 
   // ── Living ──
   function scene(id) {
-    let sc = SCENES[id]; if (sc.route) return scene(sc.route(s)); s.at = id; s.pick = null; save();
+    let sc = SCENES[id]; if (sc.route) return scene(sc.route(s)); s.at = id; s.pick = null; s.told = false; s.stage = null; s.slow = null; save();
+    if (sc.play && !s.got[sc.play.key]) { const a = val(sc.age, s); picture(a, sc); return card(sc.play, a, [el('p', { className: 'when', textContent: caption(id, a) }), paras(sc.prelude)], () => scene(id)); }
     const age = val(sc.age, s), ps = paras(sc.text), key = print([id, ...ps.map((p) => p.textContent)]), old = !sc.ask && before.read.has(key); if (!s.saw.includes(key)) { s.saw.push(key); save(); }
     picture(age, sc); const kids = [s.same ? el('p', { className: 'said', textContent: `${s.same}, the same as before.` }) : null, el('p', { className: 'when', textContent: caption(id, age) })];
     if (old && ps.length > 1) { const more_ = el('button', { type: 'button', className: 'plain again', textContent: 'Read it all again', onclick: () => { ps.slice(0, -1).forEach((p) => ps.at(-1).before(p)); more_.remove(); more(); } }); kids.push(ps.at(-1), more_); } else kids.push(ps);
-    if (sc.ask === 'name') kids.push(askName(sc)); else if (sc.ask === 'line') kids.push(askLine(sc)); else kids.push(choices(id, sc)); put(kids);
+    if (sc.ask === 'name') kids.push(askName(sc)); else if (sc.ask === 'line') kids.push(askLine(sc)); else kids.push(sc.fuse && clockOn() && !(sc.choices[sc.fuse.idle].if && !sc.choices[sc.fuse.idle].if(s)) ? fused(id, sc) : choices(id, sc)); put(kids);
+  }
+  // ── Something to do ── a page that says what it is, then the game, then back to the words
+  function card(what, age, before_, then) {
+    const skip = () => { s.got[what.key] = { ...what.fate, told: false }; save(); then(); };
+    put([...before_, el('h2', { className: 'todo', textContent: what.title }), el('p', { textContent: what.how }), go('Go', () => play(what, age, then), el('button', { type: 'button', className: 'plain', textContent: 'Let the story decide', onclick: () => { if (performance.now() >= ready) skip(); } }))]);
+  }
+  function play(what, age, then) {
+    page++; document.body.className = 'play'; text.replaceChildren(); $('home').hidden = true; $('skip').hidden = false; more(); document.activeElement?.blur?.(); canvas.setAttribute('aria-label', what.title + '. ' + what.how);
+    Play.run(what, { age, look: s.look, name: s.name, hour: hourOf(age) }, (r) => { document.body.className = ''; $('skip').hidden = true; s.got[what.key] = r; save(); then(); });
+  }
+  // Choices with a fuse. Reading is never timed: the clock starts when you ask for the choices, and it can be switched off.
+  const clockOn = () => store.get('clock', true) !== false;
+  function fused(id, sc) {
+    const f = sc.fuse, my = page + 1, box = el('div', { className: 'fused' }), ask = el('button', { type: 'button', className: 'go', textContent: f.ask, onclick: () => {
+      if (performance.now() < ready) return; ready = performance.now() + 200; Sound.tap(); let left_ = f.secs, sec = Math.ceil(left_); const burn = el('i'), bar = el('div', { className: 'fuse', role: 'timer', 'aria-label': `${f.secs} seconds to choose` }, burn), list_ = choices(id, sc), stop = el('button', { type: 'button', className: 'plain again', textContent: 'Stop the clock', onclick: () => { clearInterval(tick); store.set('clock', false); bar.remove(); stop.textContent = 'The clock’s off from now on'; stop.disabled = true; } });
+      const tick = setInterval(() => { if (page !== my || !box.isConnected) return clearInterval(tick); if (document.hidden || book.open) return; left_ -= 0.1; burn.style.transform = `scaleX(${Math.max(0, left_ / f.secs)})`; if (Math.ceil(left_) < sec) { sec = Math.ceil(left_); if (sec < 4 && sec > 0) Sound.fx('tick'); bar.classList.toggle('low', sec < 4); } if (left_ <= 0) { clearInterval(tick); choose(id, f.idle, f.late); } }, 100);
+      box.replaceChildren(bar, list_, stop); list_.querySelector('.choice')?.focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest', behavior: Art.still ? 'auto' : 'smooth' }); more();
+    } }); box.append(el('div', { className: 'row' }, ask)); return box;
   }
   function choices(id, sc) {
     let n = 0; const ul = el('ul', { className: 'choices' });
@@ -74,16 +93,21 @@
       if (sc.bench) { b.onpointerenter = b.onfocus = () => Art.hint(i); b.onpointerleave = b.onblur = () => Art.hint(-1); } ul.append(el('li', {}, b));
     }); return ul;
   }
-  function choose(id, i) {
-    if (performance.now() < ready) return; const c = SCENES[id].choices[i]; Sound.tap(); c.set?.(s); s.notes.push([val(SCENES[id].age, s), c.note]); s.pick = i; s.lampOn = false; s.same = null; if (!s.took.includes(id + '/' + i)) s.took.push(id + '/' + i);
+  function choose(id, i, late) {
+    if (!late && performance.now() < ready) return; const c = SCENES[id].choices[i]; Sound.tap(); c.set?.(s); s.pick = i; s.slow = late || null; s.told = false; s.stage = null; s.lampOn = false; s.same = null; if (!s.took.includes(id + '/' + i)) s.took.push(id + '/' + i);
+    save(); if (c.play && !s.got[c.play.key]) return cardFor(id, i); cameOf(id, i);
+  }
+  function cardFor(id, i, late) { const sc = SCENES[id], c = sc.choices[i], a = val(sc.age, s), what = late ? c.later : c.play; if (late) lampIsLit(sc, c, a); else picture(a, sc, c.stand || {}); card(what, a, [el('p', { className: 'when said', textContent: c.say })], () => { if (late) { s.stage = null; scene_(val(c.next, s)); } else cameOf(id, i); }); }
+  function cameOf(id, i) {
+    const c = SCENES[id].choices[i], note = () => val(c.note, s); if (!s.told) { c.done?.(s); s.notes.push([val(SCENES[id].age, s), note()]); s.told = true; save(); }
     // Already read what comes of this? Then straight on to the next thing.
-    if (!c.hold && !c.whole && before.read.has(print([id, i, ...list(val(c.after, s))]))) { s.same = c.note; return scene_(val(c.next, s)); }
+    if (!c.hold && !c.whole && !c.play && !s.slow && before.read.has(print([id, i, ...list(val(c.after, s))]))) { s.same = note(); return scene_(val(c.next, s)); }
     save(); happened(id, i);
   }
   function happened(id, i) {
     const sc = SCENES[id], c = sc.choices[i], age = val(sc.age, s); picture(age, sc, c.show || {}, !c.show?.place);
     const key = print([id, i, ...list(val(c.after, s))]); if (!s.saw.includes(key)) { s.saw.push(key); save(); }
-    const on = () => { s.same = null; scene_(val(c.next, s)); }, kids = [el('p', { className: 'when said', textContent: c.say }), paras(c.after)];
+    const on = () => { s.same = null; if (c.later && !s.got[c.later.key]) { s.stage = 'late'; save(); return cardFor(id, i, true); } scene_(val(c.next, s)); }, kids = [el('p', { className: 'when said', textContent: s.slow || c.say }), paras(c.after)];
     if (c.hold && !s.lampOn) kids.push(holdLamp(sc, c, age, on)); else { if (c.hold) lampIsLit(sc, c, age); kids.push(go('Go on', on)); } put(kids);
   }
   const scene_ = (id) => (id === 'ending' ? ending() : scene(id));
@@ -165,16 +189,18 @@
   // The first three lives each get a childhood of their own. After that they are mixed, and never the same twice running.
   function childhood(lived) { const was = store.get('turns', {}) || {}, t = {}; Object.keys(TURNS).forEach((k) => { t[k] = lived < 3 ? lived : (((+was[k] || 0) + 1 + Math.floor(Math.random() * 2)) % 3); }); return t; }
   const RESUME = { ending, voice, summary };
-  function carryOn() { Sound.start(); if (RESUME[s.at]) return RESUME[s.at](); if (s.pick != null && SCENES[s.at]?.choices?.[s.pick]) return happened(s.at, s.pick); scene(SCENES[s.at] ? s.at : 'birth'); }
-  const tidy = (l) => { const t = {}; Object.keys(TURNS).forEach((k) => { t[k] = [0, 1, 2].includes(l.turns?.[k]) ? l.turns[k] : 0; }); return { saw: list(l.saw), took: list(l.took), turns: t, same: typeof l.same === 'string' ? l.same : null }; };
+  function carryOn() { Sound.start(); if (RESUME[s.at]) return RESUME[s.at](); const c = s.pick != null && SCENES[s.at]?.choices?.[s.pick]; if (c) return s.stage === 'late' && c.later ? cardFor(s.at, s.pick, true) : c.play && !s.got[c.play.key] ? cardFor(s.at, s.pick) : s.told ? happened(s.at, s.pick) : cameOf(s.at, s.pick); scene(SCENES[s.at] ? s.at : 'birth'); }
+  // Saves from before there was anything to play are brought up to date here
+  const tidy = (l) => { const got_ = {}; Object.values(PLAY).forEach((p) => { const g = l.got?.[p.key]; if (g && typeof g === 'object') got_[p.key] = { won: !!g.won, score: Math.max(0, Math.min(99, Math.round(+g.score) || 0)), told: !!g.told }; }); const c = l.pick != null && SCENES[l.at]?.choices?.[l.pick]; if (c && !l.got) { if (c.play) got_[c.play.key] = { ...c.play.fate, told: false }; } if (l.at === 'write' && !l.got) got_.boats = { ...PLAY.boats.fate, told: false }; return { ...tidyMore(l), got: got_, told: l.told === undefined ? !!c : !!l.told, slow: typeof l.slow === 'string' ? l.slow : null, stage: l.stage === 'late' ? 'late' : null }; };
+  const tidyMore = (l) => { const t = {}; Object.keys(TURNS).forEach((k) => { t[k] = [0, 1, 2].includes(l.turns?.[k]) ? l.turns[k] : 0; }); return { saw: list(l.saw), took: list(l.took), turns: t, same: typeof l.same === 'string' ? l.same : null }; };
   const saved = () => { const l = store.get('life', null); return l && l.v === 1 && typeof l.at === 'string' && Array.isArray(l.notes) && typeof l.name === 'string' ? { ...newLife(), ...l, ...tidy(l), name: clean(l.name, 20) || 'You', look: [0, 1, 2, 3, 4].includes(l.look) ? l.look : 0 } : null; };
   function title() {
     s = saved(); const live = s && (!SCENES[s.at]?.born || s.pick != null) && s.at !== 'summary', f = found(), who = left; s ||= newLife(); Art.show({ place: 'title', age: 0, dark: true }, 5.25); Art.jump(5.25); canvas.setAttribute('aria-label', SAY.title); Sound.scene('title', 'clear', 0.2);
     const ageNow = live ? (SCENES[s.at] ? val(SCENES[s.at].age, s) : s.early ? 31 : 84) : 0;
     put([el('h1', {}, el('span', { textContent: 'Someone ' }), el('span', { textContent: 'Left a ' }), el('span', { textContent: 'Light On' })),
       el('div', { className: 'start' }, who ? el('div', { className: 'left' }, el('p', { textContent: `${who.name} left this one on for you.` }), el('p', { className: 'said', textContent: `“${who.line}”` })) : null,
-        el('p', { textContent: 'A whole life in about ten minutes. You’re born, you choose, and it goes the way it goes.', style: 'margin-top:1rem' }),
-        el('div', { className: 'row' }, live && !who ? el('button', { type: 'button', className: 'go', textContent: RESUME[s.at] ? `Back to ${s.name}’s last page` : s.at === 'name' || SCENES[s.at]?.born ? 'Carry on being born' : `Carry on as ${s.name}, ${spell(ageNow)}`, onclick: carryOn }) : null, el('button', { type: 'button', className: live && !who ? 'plain' : 'go', textContent: live && !who ? 'Start a new life' : 'Be born', onclick: begin }), s.at === 'summary' ? el('button', { type: 'button', className: 'plain', textContent: `See ${s.name}’s day again`, onclick: carryOn }) : null, f.length || entries().length ? el('button', { type: 'button', className: 'plain', textContent: 'Read the book', onclick: openBook }) : null))], { title: true, focus: page > 0 });
+        el('p', { textContent: 'A whole life in about ten minutes. You’re born, you choose, and now and then you have to run for it.', style: 'margin-top:1rem' }),
+        el('div', { className: 'row' }, live && !who ? el('button', { type: 'button', className: 'go', textContent: RESUME[s.at] ? `Back to ${s.name}’s last page` : s.at === 'name' || SCENES[s.at]?.born ? 'Carry on being born' : `Carry on as ${s.name}, ${spell(ageNow)}`, onclick: carryOn }) : null, el('button', { type: 'button', className: live && !who ? 'plain' : 'go', textContent: live && !who ? 'Start a new life' : 'Be born', onclick: begin }), s.at === 'summary' ? el('button', { type: 'button', className: 'plain', textContent: `See ${s.name}’s day again`, onclick: carryOn }) : null, f.length || entries().length ? el('button', { type: 'button', className: 'plain', textContent: 'Read the book', onclick: openBook }) : null, clockOn() ? null : el('button', { type: 'button', className: 'plain', textContent: 'Turn the clock back on', onclick: (e) => { store.set('clock', true); e.target.remove(); } })))], { title: true, focus: page > 0 });
   }
 
   // ── The book ──
@@ -189,9 +215,9 @@
 
   // ── Buttons, keys and the things on the bench ──
   const soundLabel = () => { $('sound').textContent = Sound.on ? 'Sound on' : 'Sound off'; };
-  $('sound').onclick = () => { Sound.set(!Sound.on); store.set('sound', Sound.on); soundLabel(); }; $('home').onclick = () => title();
+  $('sound').onclick = () => { Sound.set(!Sound.on); store.set('sound', Sound.on); soundLabel(); }; $('home').onclick = () => title(); $('skip').onclick = () => Play.skip();
   document.addEventListener('keydown', (e) => {
-    if (book.open || e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (Play.spec || book.open || e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (/^[1-9]$/.test(e.key)) { const b = text.querySelectorAll('.choice')[e.key - 1]; if (b) { e.preventDefault(); b.click(); } } else if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') { const b = text.querySelector('.go'); if (b && !document.body.classList.contains('title')) { e.preventDefault(); b.click(); } }
   });
   words.addEventListener('pointerdown', () => text.classList.add('now')); // a tap shows the rest of the words at once

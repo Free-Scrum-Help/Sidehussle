@@ -7,7 +7,11 @@ Once GitHub Pages is on, it's at https://free-scrum-help.github.io/Sidehussle/
 
 ## What's in it
 
-- 42 scenes, 117 choices and 15 endings. A life is about 16 choices long.
+- 44 scenes, 123 choices and 15 endings. A life is about 17 choices long.
+- Twelve things to play, ten to twenty seconds each: race up the stairs, steer a tea tray, catch lobsters, bumper cars,
+  row through a storm, chase a thief, run for a train, take a ship through a gale, and bring the boats in with the beam.
+  How you do changes what happens next. Any of them can be skipped.
+- Some choices are against the clock. Reading never is, and the clock can be switched off for good.
 - Three childhoods. Your first three lives each get their own, and after that they're mixed.
 - A fast lane: anything you've read in an earlier life is cut short, and choices you've made before are marked.
 - The whole life is one day: born before dawn, old after dark. The sky and the clocks on the walls keep time.
@@ -24,7 +28,8 @@ No build step, no libraries, no server. Open `index.html` and it runs.
 | --- | --- |
 | `assets/story.js` | Every scene, choice, ending and voice. Change the words here. |
 | `assets/art.js` | Draws and animates everything on one canvas |
-| `assets/sound.js` | The sea, the wind and the tune, made in the browser |
+| `assets/play.js` | The bits you play |
+| `assets/sound.js` | The sea, the wind, the tune and the thumps, made in the browser |
 | `assets/game.js` | Choices, saving, the book, sharing |
 | `assets/site.js` | Your tip link and visitor counter. Both optional. |
 
@@ -43,6 +48,7 @@ after `#`, which browsers don't send to any server. If a counter is set, it only
 ```
 node tools/check-story.mjs            # lives 60,000 lives and looks for dead ends and broken text
 python3 tools/test-game.py            # plays it in a real browser (needs Playwright)
+python3 tools/test-play.py            # plays each game hundreds of times, with good players and bad ones
 node tools/build-single.mjs out.html  # the whole game in one file
 ```
 
