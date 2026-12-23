@@ -37,7 +37,7 @@
   const caption = (at, age) => `${clock(age) === '12:00' ? 'Midday' : `${clock(age)} ${partOfDay(age)}`}. ${SCENES[at]?.born ? 'You are about to arrive.' : at === 'name' ? 'You are brand new.' : s.early ? `You were ${spell(age)}.` : `You are ${spell(age)}.`}`;
 
   // ── The picture ──
-  const LOOKS = ['place', 'weather', 'cast', 'candle', 'beam', 'dark', 'wind', 'smashed', 'bench', 'ship', 'train', 'van', 'carousel', 'bar', 'biglamp', 'tarp', 'lit', 'bookOpen', 'chairs', 'bundle', 'bread', 'snow', 'tray', 'seal', 'adrift', 'lobsters', 'step', 'launch', 'bunting', 'car', 'bike', 'lamps'];
+  const LOOKS = ['place', 'weather', 'cast', 'candle', 'beam', 'dark', 'wind', 'smashed', 'bench', 'ship', 'train', 'van', 'carousel', 'bar', 'biglamp', 'tarp', 'lit', 'bookOpen', 'chairs', 'bundle', 'bread', 'snow', 'tray', 'seal', 'adrift', 'lobsters', 'step', 'launch', 'bunting', 'car', 'bike', 'lamps', 'props'];
   const SAY = { title: 'A lighthouse on a headland at daybreak, its beam going round over the sea.', room: 'A bedroom with a window over the harbour.', shed: 'Grandad’s boat shed, with a stove and a boat on trestles.', point: 'The lighthouse on the Point, with the town across the bay.', quay: 'The quay at Merrow: painted houses, small boats and the lighthouse.', boat: 'A small green rowing boat off the Point.', fair: 'Two bumper cars nose to nose under coloured lights.', station: 'A railway platform with a red train.', flat: 'A small flat in the city, with a sofa, a desk and a view of towers.', hall: 'The side of a stage, with a red curtain.', ship: 'The deck of a ship at sea.', port: 'A warm harbour with palm trees and a white house.', field: 'A field with low hills behind it.', lamp: 'The lamp room at the top of the lighthouse, glass all round.', parish: 'A jumble sale in the church hall, with bunting and tables of clothes.', beach: 'The beach below the lighthouse, with rocks and the tide going out.', wheel: 'The top of a big wheel at night, with the lights of Merrow underneath.', gallopers: 'A merry-go-round at night, in the rain, with the lights on.', street: 'A wet city street at night, under a street lamp.', portrait: 'Somebody looking straight at you, with the lighthouse behind them.' };
   function picture(age, scene, change, soft) {
     const now = { age, name: s.name, look: s.look, gift: s.gift }; if (scene) LOOKS.forEach((k) => { if (scene[k] !== undefined) now[k] = val(scene[k], s); }); for (const k in change) now[k] = val(change[k], s);
@@ -47,7 +47,7 @@
   // ── Putting words on the ground ──
   let page = 0;
   function put(kids, { title = false, focus = true, wait = 0 } = {}) {
-    page++; document.body.className = title ? 'title' : ''; const box = el('div', { className: title ? '' : 'tell' }); requestAnimationFrame(more); kids.flat(3).filter(Boolean).forEach((k, i) => { k.style?.setProperty('--i', Math.min(i, 8)); box.append(k); });
+    page++; clearStage(); spots.classList.remove('done'); document.body.className = title ? 'title' : ''; const box = el('div', { className: title ? '' : 'tell' }); requestAnimationFrame(more); kids.flat(3).filter(Boolean).forEach((k, i) => { k.style?.setProperty('--i', Math.min(i, 8)); box.append(k); });
     text.className = ''; text.replaceChildren(...(title ? box.childNodes : [box])); words.scrollTop = 0; $('home').hidden = title; ready = performance.now() + (wait || 350);
     if (focus) { const f = text.querySelector('.when, h1, h2'); if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); } }
   }
@@ -65,7 +65,7 @@
     const age = val(sc.age, s), ps = paras(sc.text), key = print([id, ...ps.map((p) => p.textContent)]), old = !sc.ask && before.read.has(key); if (!s.saw.includes(key)) { s.saw.push(key); save(); }
     picture(age, sc); const kids = [s.same ? el('p', { className: 'said', textContent: `${s.same}, the same as before.` }) : null, el('p', { className: 'when', textContent: caption(id, age) })];
     if (old && ps.length > 1) { const more_ = el('button', { type: 'button', className: 'plain again', textContent: 'Read it all again', onclick: () => { ps.slice(0, -1).forEach((p) => ps.at(-1).before(p)); more_.remove(); more(); } }); kids.push(ps.at(-1), more_); } else kids.push(ps);
-    if (sc.ask === 'name') kids.push(askName(sc)); else if (sc.ask === 'line') kids.push(askLine(sc)); else kids.push(sc.fuse && clockOn() && !(sc.choices[sc.fuse.idle].if && !sc.choices[sc.fuse.idle].if(s)) ? fused(id, sc) : choices(id, sc)); put(kids);
+    if (sc.ask === 'name') kids.push(askName(sc)); else if (sc.ask === 'line') kids.push(askLine(sc)); else { const burn = sc.fuse && clockOn() && !(sc.choices[sc.fuse.idle].if && !sc.choices[sc.fuse.idle].if(s)); kids.push(burn ? fused(id, sc) : choices(id, sc)); put(kids); if (!burn) setStage(id, sc); return; } put(kids);
   }
   // ── Something to do ── a page that says what it is, then the game, then back to the words
   function card(what, age, before_, then) {
@@ -73,28 +73,93 @@
     put([...before_, el('h2', { className: 'todo', textContent: what.title }), el('p', { textContent: what.how }), go('Go', () => play(what, age, then), el('button', { type: 'button', className: 'plain', textContent: 'Let the story decide', onclick: () => { if (performance.now() >= ready) skip(); } }))]);
   }
   function play(what, age, then) {
-    page++; document.body.className = 'play'; text.replaceChildren(); $('home').hidden = true; $('skip').hidden = false; more(); document.activeElement?.blur?.(); canvas.setAttribute('aria-label', what.title + '. ' + what.how);
+    page++; clearStage(); document.body.className = 'play'; text.replaceChildren(); $('home').hidden = true; $('skip').hidden = false; more(); document.activeElement?.blur?.(); canvas.setAttribute('aria-label', what.title + '. ' + what.how);
     Play.run(what, { age, look: s.look, name: s.name, hour: hourOf(age) }, (r) => { document.body.className = ''; $('skip').hidden = true; s.got[what.key] = r; save(); then(); });
   }
   // Choices with a fuse. Reading is never timed: the clock starts when you ask for the choices, and it can be switched off.
   const clockOn = () => store.get('clock', true) !== false;
   function fused(id, sc) {
     const f = sc.fuse, my = page + 1, box = el('div', { className: 'fused' }), ask = el('button', { type: 'button', className: 'go', textContent: f.ask, onclick: () => {
-      if (performance.now() < ready) return; ready = performance.now() + 200; Sound.tap(); let left_ = f.secs, sec = Math.ceil(left_); const burn = el('i'), bar = el('div', { className: 'fuse', role: 'timer', 'aria-label': `${f.secs} seconds to choose` }, burn), list_ = choices(id, sc), stop = el('button', { type: 'button', className: 'plain again', textContent: 'Stop the clock', onclick: () => { clearInterval(tick); store.set('clock', false); bar.remove(); stop.textContent = 'The clock’s off from now on'; stop.disabled = true; } });
-      const tick = setInterval(() => { if (page !== my || !box.isConnected) return clearInterval(tick); if (document.hidden || book.open) return; left_ -= 0.1; burn.style.transform = `scaleX(${Math.max(0, left_ / f.secs)})`; if (Math.ceil(left_) < sec) { sec = Math.ceil(left_); if (sec < 4 && sec > 0) Sound.fx('tick'); bar.classList.toggle('low', sec < 4); } if (left_ <= 0) { clearInterval(tick); choose(id, f.idle, f.late); } }, 100);
-      box.replaceChildren(bar, list_, stop); list_.querySelector('.choice')?.focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest', behavior: Art.still ? 'auto' : 'smooth' }); more();
+      if (performance.now() < ready) return; ready = performance.now() + 200; Sound.tap(); let left_ = f.secs, sec = Math.ceil(left_); const burn = el('i'), bar = el('div', { className: 'fuse', role: 'timer', 'aria-label': `${f.secs} seconds to choose` }, burn), stop = el('button', { type: 'button', className: 'plain again', textContent: 'Stop the clock', onclick: () => { clearInterval(tick); store.set('clock', false); bar.remove(); stop.textContent = 'The clock’s off from now on'; stop.disabled = true; } });
+      setStage(id, sc); const tick = setInterval(() => { if (page !== my || !box.isConnected) return clearInterval(tick); if (document.hidden || book.open) return; left_ -= 0.1; burn.style.transform = `scaleX(${Math.max(0, left_ / f.secs)})`; if (Math.ceil(left_) < sec) { sec = Math.ceil(left_); if (sec < 4 && sec > 0) Sound.fx('tick'); bar.classList.toggle('low', sec < 4); } if (left_ <= 0) { clearInterval(tick); if (stage?.busy) return; choose(id, f.idle, f.late); } }, 100); stage.tick = tick;
+      box.replaceChildren(bar, choices(id, sc), stop); spots.querySelector('.choice')?.focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest', behavior: Art.still ? 'auto' : 'smooth' }); more();
     } }); box.append(el('div', { className: 'row' }, ask)); return box;
   }
-  function choices(id, sc) {
-    let n = 0; const ul = el('ul', { className: 'choices' });
-    sc.choices.forEach((c, i) => {
-      if (c.if && !c.if(s)) { if (c.shut) ul.append(el('li', { className: 'shut', textContent: c.shut })); return; } n++;
-      const b = el('button', { type: 'button', className: 'choice', onclick: () => choose(id, i) }, el('kbd', { textContent: n, 'aria-hidden': 'true' }), el('span', { textContent: c.say }, before.done.has(id + '/' + i) ? el('small', { textContent: 'Chosen before' }) : null));
-      if (sc.bench) { b.onpointerenter = b.onfocus = () => Art.hint(i); b.onpointerleave = b.onblur = () => Art.hint(-1); } ul.append(el('li', {}, b));
-    }); return ul;
+  // ── The stage ── the choices are things in the picture. Each is a real button laid over the drawing, so a finger, a
+  // mouse, the Tab key and a screen reader can all use it. The words on the page only tell the story.
+  let stage = null, bubble = null;
+  const spots = $('spots'), numbers = matchMedia('(hover: hover) and (pointer: fine)');
+  const clearStage = () => { if (stage) clearInterval(stage.tick); stage = null; clearTimeout(bubble?.t); bubble = null; spots.replaceChildren(); Art.arm(null); Art.hold(null); };
+  function choices(id, sc) { // what goes on the page: a nudge, and anything that might have been
+    const shut = sc.choices.filter((c) => c.if && !c.if(s) && c.shut); return el('div', { className: 'nudge' }, shut.length ? el('ul', { className: 'choices' }, ...shut.map((c) => el('li', { className: 'shut', textContent: c.shut }))) : null, s.notes.length < 3 ? el('p', { className: 'said', textContent: 'It’s up to you. Do something in the picture.' }) : null);
   }
-  function choose(id, i, late) {
-    if (!late && performance.now() < ready) return; const c = SCENES[id].choices[i]; Sound.tap(); c.set?.(s); s.pick = i; s.slow = late || null; s.told = false; s.stage = null; s.lampOn = false; s.same = null; if (!s.took.includes(id + '/' + i)) s.took.push(id + '/' + i);
+  function setStage(id, sc) {
+    clearStage(); const items = []; let n = 0;
+    sc.choices.forEach((c, i) => {
+      if (c.if && !c.if(s)) return; n++; const been = before.done.has(id + '/' + i), ring = el('i', { className: 'ring' }, el('b')), wire = el('u'), tag = el('span', { className: 'tag' }, numbers.matches ? el('kbd', { textContent: n, 'aria-hidden': 'true' }) : null, c.do, c.how === 'hold' ? el('em', { textContent: ' (hold)' }) : c.how === 'knock' ? el('em', { textContent: ' (knock)' }) : null, been ? el('small', { textContent: 'Chosen before' }) : null);
+      const b = el('button', { type: 'button', className: 'choice spot' + (c.on === 'left' || c.on === 'right' ? ' way ' + c.on : ''), 'aria-label': c.say + (been ? ' (chosen before)' : '') }, wire, ring, tag); items.push({ el: b, ring, tag, wire, c, i, on: c.on }); spots.append(b);
+    });
+    stage = { id, sc, items, busy: false, tick: 0 }; items.forEach(handle); if (sc.asks) speak(sc.asks[0], sc.asks[1], 0); place(); spots.classList.toggle('still', Art.still); requestAnimationFrame(() => requestAnimationFrame(place)); if (!Art.still) requestAnimationFrame(follow(stage));
+  }
+  // Horses go up and down and people walk about, so the rings go with them. Whatever you’ve walked up to lights up.
+  const nearest = () => { const { W, u } = Art.size, a = Art.at; return a == null || !stage?.id ? null : stage.items.map((q) => ({ q, d: Math.abs((q.x - W / 2) / u - a) })).filter(({ q, d }) => q.on !== 'you' && d < 16).sort((m, n) => m.d - n.d)[0]?.q || null; };
+  function follow(st) {
+    let went = false, walked = false; const go = () => {
+      if (stage !== st) return; const at = Art.spots, on = Art.going; if (went && !on && !st.busy) place(); went = on; walked ||= on; st.items.forEach((it) => { const p = at[it.on]; if (!p || !it.from || it.way) return; it.el.style.transform = `translate(${(p.x - it.from.x).toFixed(1)}px,${(p.y - it.from.y).toFixed(1)}px)`; });
+      if (walked && !st.busy) { const n = nearest(); st.items.forEach((it) => it.el.classList.toggle('near', it === n)); } requestAnimationFrame(go);
+    }; return go;
+  }
+  // Lay the buttons over what they belong to, and keep the labels off one another
+  const snug = (e) => { const r = document.createRange(); r.selectNodeContents(e); e.style.width = ''; const w = e.getBoundingClientRect().width; if (w) e.style.width = Math.ceil(r.getBoundingClientRect().width * e.offsetWidth / w) + 1 + 'px'; }; // no wider than its longest line
+  function place() {
+    const pic = $('pic'), { W, H, u } = Art.size, at = Art.spots, taken = []; if (!W) return; if (bubble) snug(bubble.el); stage?.items.forEach((it) => snug(it.tag)); spots.style.cssText = `left:${pic.offsetLeft}px;top:${pic.offsetTop}px;width:${W}px;height:${H}px`;
+    const hits = (r) => taken.some((q) => r.x < q.x + q.w + 5 && r.x + r.w + 5 > q.x && r.y < q.y + q.h + 4 && r.y + r.h + 4 > q.y), items = (stage?.items || []).map((it) => ({ it, p: at[it.on] || at.you || { x: W / 2, y: H * 0.6, r: 30 } }));
+    items.forEach(({ it, p }) => { const R = Math.max(23, Math.min(44, p.r * 0.92)), way = it.on === 'left' ? -1 : it.on === 'right' ? 1 : 0, x = way < 0 ? R + 5 : way > 0 ? W - R - 5 : Math.max(R + 3, Math.min(W - R - 3, p.x)), y = Math.max(R + 50, Math.min(H - R - 6, p.y)); Object.assign(it, { x, y, R, way, from: at[it.on] && { x: p.x, y: p.y } }); });
+    for (let n = 0; n < 24; n++) items.forEach(({ it: a }, i) => items.slice(i + 1).forEach(({ it: b }) => { const dx = b.x - a.x || 0.1, dy = b.y - a.y, d = Math.hypot(dx, dy), need = (a.R + b.R) * 0.92; if (d >= need) return; const k = (need - d) / 2 / d; [[a, -1], [b, 1]].forEach(([q, m]) => { if (q.way && Math.abs(dy) < 4) return; q.x = Math.max(q.R + 3, Math.min(W - q.R - 3, q.x + (q.way ? 0 : dx * k * m))); q.y = Math.max(q.R + 50, Math.min(H - q.R - 6, q.y + dy * k * m)); }); }));
+    items.forEach(({ it: { el: e, x, y, R } }) => { e.style.cssText = `left:${x - R}px;top:${y - R}px;width:${2 * R}px;height:${2 * R}px`; });
+    const talk = bubble && at[bubble.who]; if (bubble) { bubble.el.hidden = !talk; if (talk) { const w = bubble.el.offsetWidth, h = bubble.el.offsetHeight, y0 = Math.max(52, talk.y - Math.max(talk.r * 1.9, 30) - h - 14); let x = 0, y = 0, least = Infinity; [0, -0.3, 0.3, -0.42, 0.42].forEach((dx) => [0, -16, -34, -54].forEach((dy) => { const bx = Math.max(6, Math.min(W - w - 6, talk.x - w / 2 + dx * w)), by = Math.max(52, y0 + dy), cost = items.reduce((a, { it }) => a + Math.max(0, Math.min(bx + w, it.x + it.R) - Math.max(bx, it.x - it.R)) * Math.max(0, Math.min(by + h, it.y + it.R) - Math.max(by, it.y - it.R)), 0) + Math.abs(dx) * 40 + Math.abs(dy) * 1.5; if (cost < least) { least = cost; x = bx; y = by; } })); bubble.el.style.left = x + 'px'; bubble.el.style.top = y + 'px'; bubble.el.style.setProperty('--tip', Math.max(12, Math.min(w - 12, talk.x - x)) + 'px'); taken.push({ x, y, w, h: h + 10 }); } }
+    items.forEach(({ it }) => taken.push({ x: it.x - it.R * 0.72, y: it.y - it.R * 0.72, w: it.R * 1.44, h: it.R * 1.44, own: it }));
+    items.sort((a, b) => a.it.x - b.it.x).forEach(({ it }) => {
+      const w = it.tag.offsetWidth, h = it.tag.offsetHeight, own = taken.findIndex((q) => q.own === it), mine = taken.splice(own, 1)[0], cx = (dx) => Math.max(5, Math.min(W - w - 5, it.x - w / 2 + dx)), tries = []; [0, 1, 2, 3].forEach((k) => { const down = it.y + it.R + 5 + k * (h + 5), up = it.y - it.R - 5 - h - k * (h + 5); [0, -w * 0.3, w * 0.3, -w * 0.55, w * 0.55].forEach((dx) => { if (down + h < H - 2) tries.push({ x: cx(dx), y: down }); if (up > 50) tries.push({ x: cx(dx), y: up }); }); if (!k) [1, -1].forEach((q) => { const x = q > 0 ? it.x + it.R + 6 : it.x - it.R - 6 - w; if (x > 4 && x + w < W - 4) tries.push({ x, y: Math.max(50, Math.min(H - h - 4, it.y - h / 2)) }); }); });
+      const mess = (r) => taken.reduce((a, q) => a + Math.max(0, Math.min(r.x + w, q.x + q.w) - Math.max(r.x, q.x)) * Math.max(0, Math.min(r.y + h, q.y + q.h) - Math.max(r.y, q.y)), 0), best = tries.find((q) => !hits({ ...q, w, h })) || tries.sort((a, b) => mess(a) - mess(b))[0] || { x: cx(0), y: H - h - 4 }; taken.push(mine, { ...best, w, h }); it.tag.style.left = best.x - (it.x - it.R) + 'px'; it.tag.style.top = best.y - (it.y - it.R) + 'px'; const nx = Math.max(best.x + 6, Math.min(best.x + w - 6, it.x)), ny = Math.max(best.y, Math.min(best.y + h, it.y)), d = Math.hypot(nx - it.x, ny - it.y); if (it.wire) it.wire.style.cssText = d > it.R + 12 ? `width:${d - it.R}px;transform:rotate(${Math.atan2(ny - it.y, nx - it.x)}rad) translateX(${it.R}px)` : 'display:none';
+    });
+  }
+  Art.onSize = () => { if (stage || bubble) place(); }; document.fonts?.load('600 16px Literata').then(Art.onSize, () => {});
+  function speak(who, line, secs = 2.6) { clearTimeout(bubble?.t); bubble?.el.remove(); const b = el('p', { className: 'bubble', textContent: line }); spots.append(b); bubble = { who, el: b, t: secs ? setTimeout(() => { if (bubble?.el !== b) return; b.remove(); bubble = null; const a = stage?.sc.asks; if (a && !stage.busy) speak(a[0], a[1], 0); }, secs * 1000) : 0 }; place(); }
+
+  // What your hand does. Whatever the gesture, a plain tap always works too: it just finishes the job for you.
+  function handle(it) {
+    const b = it.el, { how } = it.c, reaching = ['birth', 'ferry', 'breadvan'].includes(stage.id), local = (e) => { const r = spots.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }; let k = 0, down = null, moved = false, running = false, last = 0, by = 0;
+    const fill = (v) => { it.ring.style.setProperty('--k', Math.min(1, v)); }, done = () => act(it);
+    const run = (now) => { if (!stage || stage.busy || !b.isConnected) return; const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; k += dt * (down ? 1.15 : by ? 0.8 : 0.5); if (it.on === 'baby') { Art.ring(Art.spots.baby.x, Art.spots.baby.y); if (Math.random() < dt * 9) Sound.fx('wail'); } fill(k); if (k >= 1) done(); else requestAnimationFrame(run); };
+    const begin = () => { if (running || !stage || stage.busy) return; if (Art.still) return done(); running = true; last = performance.now(); requestAnimationFrame(run); };
+    b.onpointerdown = (e) => { if (e.button || !stage || stage.busy) return; down = local(e); moved = false; try { b.setPointerCapture(e.pointerId); } catch { /* fine */ } if (how === 'hold') { e.preventDefault(); begin(); } };
+    b.onpointermove = (e) => { if (!down || !stage || stage.busy) return; const p = local(e); if (!moved && Math.hypot(p.x - down.x, p.y - down.y) < 12) return; moved = true; if (how === 'take') Art.hold({ i: +it.on.slice(5), x: p.x, y: p.y }); else if (reaching) { running = false; k = 0; fill(0); Art.arm(p); stage.items.forEach((q) => q.el.classList.toggle('near', q !== it && Math.hypot(p.x - q.x, p.y - q.y) < q.R + 16)); } };
+    b.onpointerup = b.onpointercancel = (e) => {
+      if (!down) return; const p = local(e); down = null; if (!stage || stage.busy || !moved) return; b.dataset.dragged = '1'; setTimeout(() => delete b.dataset.dragged, 60);
+      if (how === 'take') { const me = Art.spots.you; if (me && Math.hypot(p.x - me.x, p.y - me.y) < Math.hypot(it.x - me.x, it.y - me.y) * 0.7 + 10) done(); else Art.hold(null); } else if (reaching) { const hit = stage.items.find((q) => q !== it && Math.hypot(p.x - q.x, p.y - q.y) < q.R + 16); if (hit) act(hit, p); else { Art.arm(null); stage.items.forEach((q) => q.el.classList.remove('near')); } }
+    };
+    b.oncontextmenu = (e) => e.preventDefault();
+    b.onclick = (e) => { if (b.dataset.dragged || !stage || stage.busy || performance.now() < ready) return; if (e.detail === 0) return done(); if (how === 'hold') { by = 1; begin(); } else if (how === 'knock') { if (Art.still) return done(); k += 1 / 3; fill(k); Sound.fx('knock'); b.classList.remove('knocked'); void b.offsetWidth; b.classList.add('knocked'); if (k > 0.99) setTimeout(done, 160); else setTimeout(() => { if (stage && !stage.busy && b.isConnected) b.click(); }, 420); } else done(); };
+  }
+  // Doing it: walk over, put out a hand, and only then hear what came of it
+  function act(it, already) {
+    if (!stage || stage.busy || performance.now() < ready) return; const { id } = stage, { c, i } = it, at = Art.spots, p = at[it.on], { W, u } = Art.size, my = page; stage.busy = true; clearInterval(stage.tick); spots.classList.add('done'); it.el.classList.add('picked'); if (bubble) bubble.el.hidden = true; Sound.tap();
+    const last_ = () => { if (page === my) choose(id, i, null, true); }, touch = () => { if (page !== my) return; Sound.fx('plop'); if (p) Art.ring(p.x, p.y); if (Art.still) return last_(); Art.reach(true); setTimeout(() => { Art.reach(false); last_(); }, 260); }, ux = (x) => (x - W / 2) / u;
+    if (Art.still) return last_(); if (c.how === 'take' && at.you) { const from = { x: it.x, y: it.y }, to = { x: at.you.x, y: at.you.y }, t0 = performance.now(), n = +it.on.slice(5); const fly = (now) => { if (page !== my) return; const q = Math.min(1, Math.max(0, (now - t0) / 380)); Art.hold({ i: n, x: from.x + (to.x - from.x) * q, y: from.y + (to.y - from.y) * q - Math.sin(q * Math.PI) * 60 }); q < 1 ? requestAnimationFrame(fly) : (Sound.fx('plop'), last_()); }; return void requestAnimationFrame(fly); }
+    if (SCENES[id].born) { if (it.on === 'baby') return last_(); const hand = already || { x: it.x, y: it.y }; Art.arm(hand); Sound.fx('plop'); Art.ring(hand.x, hand.y); return void setTimeout(last_, 420); }
+    if (it.on === 'you') return touch(); if (it.on === 'left' || it.on === 'right') return Art.walk(it.on === 'left' ? -99 : 99, last_); if (!p) return last_(); const me = Art.at, x = ux(p.x), side = me != null && me < x ? -1 : 1; if (me != null && Math.abs(me - x) < 12) return touch(); Art.walk(x + side * 10, touch, -side);
+  }
+  // Everything else in the picture answers back
+  const CHATTER = (who) => { const n = who.split('-')[0]; return [n, CHAT[n]]; }; let said = 0;
+  function poke(e) {
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, { W, H, u } = Art.size, at = Art.spots; if (Play.spec || document.body.classList.contains('title') || (stage && stage.busy)) return;
+    const who = Object.keys(at).find((n) => CHATTER(n)[1] && Math.abs(x - at[n].x) < at[n].r * 1.1 && Math.abs(y - at[n].y) < at[n].r * 2); if (who) { const lines = CHATTER(who)[1]; speak(who, lines[said++ % lines.length]); Sound.fx('tick'); return; }
+    if (y > H * 0.79) { Art.ring(x, y, true); if (stage) Art.walk((x - W / 2) / u); return; } if (y < H * 0.45) { Art.fright(); Sound.fx('gull'); Art.ring(x, y); } else { Art.ring(x, y, true); Sound.fx('plop'); }
+  }
+  canvas.addEventListener('click', poke);
+  function choose(id, i, late, sure) {
+    if (!late && !sure && performance.now() < ready) return; const c = SCENES[id].choices[i]; if (late) Sound.tap(); c.set?.(s); s.pick = i; s.slow = late || null; s.told = false; s.stage = null; s.lampOn = false; s.same = null; if (!s.took.includes(id + '/' + i)) s.took.push(id + '/' + i);
     save(); if (c.play && !s.got[c.play.key]) return cardFor(id, i); cameOf(id, i);
   }
   function cardFor(id, i, late) { const sc = SCENES[id], c = sc.choices[i], a = val(sc.age, s), what = late ? c.later : c.play; if (late) lampIsLit(sc, c, a); else picture(a, sc, c.stand || {}); card(what, a, [el('p', { className: 'when said', textContent: c.say })], () => { if (late) { s.stage = null; scene_(val(c.next, s)); } else cameOf(id, i); }); }
@@ -105,7 +170,7 @@
     save(); happened(id, i);
   }
   function happened(id, i) {
-    const sc = SCENES[id], c = sc.choices[i], age = val(sc.age, s); picture(age, sc, c.show || {}, !c.show?.place);
+    const sc = SCENES[id], c = sc.choices[i], age = val(sc.age, s); picture(age, sc, { ...c.show, ...(c.how === 'take' ? { took: +c.on.slice(5) } : {}) }, !c.show?.place);
     const key = print([id, i, ...list(val(c.after, s))]); if (!s.saw.includes(key)) { s.saw.push(key); save(); }
     const on = () => { s.same = null; if (c.later && !s.got[c.later.key]) { s.stage = 'late'; save(); return cardFor(id, i, true); } scene_(val(c.next, s)); }, kids = [el('p', { className: 'when said', textContent: s.slow || c.say }), paras(c.after)];
     if (c.hold && !s.lampOn) kids.push(holdLamp(sc, c, age, on)); else { if (c.hold) lampIsLit(sc, c, age); kids.push(go('Go on', on)); } put(kids);
@@ -131,14 +196,15 @@
   // Press and hold. Letting go loses a little, tapping gains a little, and a click from a screen reader just lights it.
   function lampIsLit(sc, c, age) { picture(age, sc, { ...c.show, lit: true, lampLit: true, keepLamp: true, beam: true }, true); }
   function holdLamp(sc, c, age, on) {
-    const my = page + 1, bar = el('i', { textContent: 'Press and hold to light the lamp', 'aria-hidden': 'true' }), btn = el('button', { type: 'button', className: 'big' }, 'Press and hold to light the lamp', bar); let k = 0, down = false, done = false, last = performance.now();
-    const light = () => { if (done) return; done = true; s.lampOn = true; save(); Art.lamp(1); lampIsLit(sc, c, age); Sound.lit(); const row = go('Go on', on); wrap.replaceChildren(el('p', { textContent: c.next === 'write' && s.end === 'window' ? 'It catches. The whole street goes gold, and then the whole bay jumps out of the dark like a photograph.' : 'It catches, and the whole bay jumps out of the dark like a photograph.' }), row); row.firstChild.focus({ preventScroll: true }); wrap.scrollIntoView({ block: 'nearest' }); more(); };
-    const tick = (now) => { if (done || page !== my) return; const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; k = Math.max(0, Math.min(1, k + (down ? dt / 1.9 : -dt / 7))); bar.style.clipPath = `inset(0 ${100 - k * 100}% 0 0)`; Art.lamp(k * 0.75); if (k >= 1) light(); else requestAnimationFrame(tick); };
+    const my = page + 1, ring = el('i', { className: 'ring' }, el('b')), btn = el('button', { type: 'button', className: 'choice spot big', 'aria-label': 'Press and hold to light the lamp' }, ring, el('span', { className: 'tag', textContent: 'Press and hold' })); let k = 0, down = false, done = false, last = performance.now();
+    const light = () => { if (done) return; done = true; s.lampOn = true; save(); clearStage(); Art.lamp(1); lampIsLit(sc, c, age); Sound.lit(); const row = go('Go on', on); wrap.replaceChildren(el('p', { textContent: c.next === 'write' && s.end === 'window' ? 'It catches. The whole street goes gold, and then the whole bay jumps out of the dark like a photograph.' : 'It catches, and the whole bay jumps out of the dark like a photograph.' }), row); row.firstChild.focus({ preventScroll: true }); wrap.scrollIntoView({ block: 'nearest' }); more(); };
+    const tick = (now) => { if (done || page !== my) return; const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; k = Math.max(0, Math.min(1, k + (down ? dt / 1.9 : -dt / 7))); ring.style.setProperty('--k', k); Art.lamp(k * 0.75); if (k >= 1) light(); else requestAnimationFrame(tick); };
     const press = () => { if (!down) { down = true; k += 0.07; } }, release = () => { down = false; };
     btn.onpointerdown = (e) => { try { btn.setPointerCapture(e.pointerId); } catch { /* fine without */ } press(); }; btn.onpointerup = btn.onpointercancel = btn.onblur = release; btn.oncontextmenu = (e) => e.preventDefault();
     let viaKey = false; btn.onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); viaKey = true; press(); } }; btn.onkeyup = () => { release(); setTimeout(() => { viaKey = false; }, 50); }; btn.onclick = (e) => { if (e.detail === 0 && !viaKey) light(); };
-    const wrap = el('div', {}, btn); requestAnimationFrame(tick); return wrap;
+    const wrap = el('div', {}, el('p', { className: 'said', textContent: 'Press and hold the lamp to light it.' })); requestAnimationFrame(() => { if (page !== my) return; spots.append(btn); stage = { id: null, sc: {}, items: [{ el: btn, ring, tag: btn.lastChild, on: 'lens', c, i: 0 }], busy: false, tick: 0 }; place(); requestAnimationFrame(place); requestAnimationFrame(tick); }); return wrap;
   }
+
 
   // ── The end of the day ──
   const pickEnding = () => ENDINGS.find((e) => e.when(s));
@@ -213,16 +279,15 @@
   }
   book.addEventListener('click', (e) => { if (e.target === book) { const r = book.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) book.close(); } });
 
-  // ── Buttons, keys and the things on the bench ──
+  // ── Buttons and keys ──
   const soundLabel = () => { $('sound').textContent = Sound.on ? 'Sound on' : 'Sound off'; };
   $('sound').onclick = () => { Sound.set(!Sound.on); store.set('sound', Sound.on); soundLabel(); }; $('home').onclick = () => title(); $('skip').onclick = () => Play.skip();
   document.addEventListener('keydown', (e) => {
     if (Play.spec || book.open || e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
-    if (/^[1-9]$/.test(e.key)) { const b = text.querySelectorAll('.choice')[e.key - 1]; if (b) { e.preventDefault(); b.click(); } } else if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') { const b = text.querySelector('.go'); if (b && !document.body.classList.contains('title')) { e.preventDefault(); b.click(); } }
+    if (/^[1-9]$/.test(e.key)) { const b = spots.querySelectorAll('.choice')[e.key - 1]; if (b) { e.preventDefault(); b.click(); } } else if (stage && !stage.busy && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); Art.stride(e.key === 'ArrowLeft' ? -1 : 1); } else if ((e.key === 'Enter' || e.key === ' ') && stage?.id && !stage.busy && Art.at != null && e.target.tagName !== 'BUTTON') { const near = nearest(); if (near) { e.preventDefault(); act(near); } } else if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') { const b = text.querySelector('.go'); if (b && !document.body.classList.contains('title')) { e.preventDefault(); b.click(); } }
   });
+  document.addEventListener('keyup', (e) => { if (stage && !stage.busy && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) Art.stop(); });
   words.addEventListener('pointerdown', () => text.classList.add('now')); // a tap shows the rest of the words at once
-  const onBench = (e) => { const b = text.querySelectorAll('.choice'); if (!SCENES[s?.at]?.bench || s.pick != null || b.length < 3) return -1; const r = canvas.getBoundingClientRect(), u = r.height / 100, x = (e.clientX - r.left - r.width / 2) / u, y = (e.clientY - r.top) / u; return y > 62 && y < 86 ? [-11, 0, 11].findIndex((q) => Math.abs(x - q) < 5.5) : -1; };
-  canvas.addEventListener('pointermove', (e) => { const i = onBench(e); if (SCENES[s?.at]?.bench && s.pick == null) { Art.hint(i); canvas.style.cursor = i < 0 ? '' : 'pointer'; } else canvas.style.cursor = ''; }); canvas.addEventListener('click', (e) => { const i = onBench(e); if (i >= 0) choose(s.at, i); });
 
   const h = location.hash.slice(1); if (h) left = unpack(h); addEventListener('hashchange', () => { const l = unpack(location.hash.slice(1)); if (l) { left = l; title(); } });
   if (store.get('sound', true) === false) Sound.set(false); soundLabel(); Art.init(canvas); Art.jump(5.25); title();
