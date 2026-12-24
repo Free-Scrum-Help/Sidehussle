@@ -16,7 +16,7 @@ LOOK = r"""() => { const S = document.getElementById('spots'), R = S.getBounding
 with sync_playwright() as pw:
     exe = '/usr/bin/google-chrome'; b = pw.chromium.launch(executable_path=exe if os.path.exists(exe) else None)
     for tag, (w, h) in (('phone', (390, 844)), ('short', (375, 640)), ('desk', (1366, 768)), ('side', (844, 390)), ('tablet', (820, 1180))):
-        ctx = b.new_context(viewport={'width': w, 'height': h}, reduced_motion='reduce', has_touch=tag != 'desk', is_mobile=tag != 'desk'); p = ctx.new_page(); errs = []; p.on('pageerror', lambda e: errs.append(str(e)[:200])); p.goto(URL); ids = p.evaluate("Object.keys(SCENES).filter(k=>SCENES[k].choices)"); keys = p.evaluate("Object.values(PLAY).map(x=>x.key)")
+        ctx = b.new_context(viewport={'width': w, 'height': h}, reduced_motion='reduce', has_touch=tag != 'desk', is_mobile=tag != 'desk'); p = ctx.new_page(); errs = []; p.on('pageerror', lambda e: errs.append(str(e)[:200])); p.goto(URL); ids = p.evaluate("Object.keys(SCENES).filter(k=>SCENES[k].choices)"); keys = p.evaluate("Object.values(EVERY).map(x=>x.key)")
         for k in ids:
             for i, v in enumerate(VERSIONS.get(k, [{}])):
                 life = {**BASE, 'got': {q: {'won': True, 'score': 3, 'told': False} for q in keys}, 'at': k, **v}; p.evaluate("l=>{localStorage.clear();localStorage.setItem('light.life',JSON.stringify(l));localStorage.setItem('light.clock','false')}", life); p.reload(); q = p.locator('text=/Carry on|Be born/').first; 

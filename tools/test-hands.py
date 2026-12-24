@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     def page(w=390, h=844, touch=True):
         c = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch); p = c.new_page(); p.on('pageerror', lambda e: bad.append('error: ' + str(e)[:300])); p.goto(URL); return p
     def at(p, k, **v):
-        keys = p.evaluate("Object.values(PLAY).map(x=>x.key)"); life = {**BASE, 'got': {q: {'won': True, 'score': 3, 'told': False} for q in keys}, 'at': k, **v}
+        keys = p.evaluate("Object.values(EVERY).map(x=>x.key)"); life = {**BASE, 'got': {q: {'won': True, 'score': 3, 'told': False} for q in keys}, 'at': k, **v}
         if p.evaluate("k=>SCENES[k].born", k): p.evaluate("k=>{const i=TURNS.birth.indexOf(k);localStorage.clear();localStorage.setItem('light.clock','false');localStorage.setItem('light.lives',i)}", k); p.reload(); p.click('text=Be born')
         else: p.evaluate("l=>{localStorage.clear();localStorage.setItem('light.life',JSON.stringify(l));localStorage.setItem('light.clock','false')}", life); p.reload(); p.locator('text=/Carry on/').first.click()
         p.wait_for_selector('#spots .choice'); p.wait_for_timeout(800)

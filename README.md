@@ -1,7 +1,7 @@
 # Someone Left a Light On
 
 A short animated game about a whole life. You're born on the night somebody lights the old lighthouse.
-About ten minutes later you're eighty-four. What happens in between is up to you.
+About fifteen minutes later you're eighty-four. What happens in between is up to you.
 
 Once GitHub Pages is on, it's at https://free-scrum-help.github.io/Sidehussle/
 
@@ -14,6 +14,8 @@ Once GitHub Pages is on, it's at https://free-scrum-help.github.io/Sidehussle/
 - There are no lists to pick from. You make a choice by doing it in the picture: walk up to somebody, take a thing off
   the bench, hold on, knock on a door, or walk off the edge.
 - The world answers back. Tap people and they talk, tap the sky and the gulls go, tap the ground and you walk there.
+- There are eight kinds of puzzle, and about four of them in any one life. None of them is against the clock, and there's
+  always a hint. Solving one changes the story, sometimes sixty years later. So does not solving it.
 - Some choices are against the clock. Reading never is, and the clock can be switched off for good.
 - Three childhoods. Your first three lives each get their own, and after that they're mixed.
 - A fast lane: anything you've read in an earlier life is cut short, and choices you've made before are marked.
@@ -34,6 +36,7 @@ No build step, no libraries, no server. Open `index.html` and it runs.
 | `assets/art.js` | Draws and animates everything on one canvas |
 | `assets/play.js` | The bits you play |
 | `assets/sound.js` | The sea, the wind, the tune and the thumps, made in the browser |
+| `assets/puzzle.js` | The bits you solve |
 | `assets/game.js` | Puts the choices in the picture, saving, the book, sharing |
 | `assets/site.js` | Your tip link and visitor counter. Both optional. |
 
@@ -66,6 +69,7 @@ after `#`, which browsers don't send to any server. If a counter is set, it only
 ```
 node tools/check-story.mjs            # lives 60,000 lives and looks for dead ends and broken text
 python3 tools/test-game.py            # plays it in a real browser (needs Playwright)
+python3 tools/test-puzzle.py          # solves every puzzle by touch, by keyboard and with hints (about ten minutes)
 python3 tools/test-stage.py           # every choice, on five sizes of screen: is it there, clear and uncovered?
 python3 tools/test-hands.py           # makes every choice by touch, with everything moving (about ten minutes)
 python3 tools/test-play.py            # plays each game hundreds of times, with good players and bad ones

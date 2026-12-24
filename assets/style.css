@@ -26,6 +26,8 @@ button { cursor: pointer; touch-action: manipulation; }
 #more button { padding: .3rem 1rem; border: 0; border-radius: 2rem; background: var(--paper); color: #1B2243; font-size: .85rem; font-weight: 600; pointer-events: auto; }
 
 @media (max-aspect-ratio: 11/10) and (max-height: 700px) { #game { grid-template-rows: minmax(12rem, 55%) minmax(0, 1fr); } .tag { font-size: .84rem; max-width: 7.4rem; } .bubble { font-size: .9rem; } }
+@media (max-aspect-ratio: 11/10) { #game:has(.todo) { grid-template-rows: minmax(9rem, 34%) minmax(0, 1fr); } }
+@media (max-aspect-ratio: 11/10) and (max-height: 780px) { #game:has(.todo) { grid-template-rows: minmax(8rem, 27%) minmax(0, 1fr); } }
 @media (max-aspect-ratio: 11/10) { #game:has(#name, #line) { grid-template-rows: minmax(9rem, 32%) minmax(0, 1fr); } } /* writing things down needs the room */
 
 /* Wide screens: an open picture book */

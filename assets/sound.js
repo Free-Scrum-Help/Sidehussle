@@ -43,6 +43,9 @@ const Sound = (() => {
     drums(rate) {
       clearInterval(beat); beat = null; if (!rate || !on || !ac) { if (ac && on && !rate) { clearTimeout(timer); timer = setTimeout(phrase, 2500); } return; } clearTimeout(timer); const from = ac.currentTime; let next = from + 0.1, n = 0; beat = setInterval(() => { if (!on || document.hidden) { next = ac.currentTime + 0.1; return; } while (next < ac.currentTime + 0.25) { const o = ac.createOscillator(), v = ac.createGain(), hard = n % 4 === 0; o.frequency.setValueAtTime(hard ? 118 : 88, next); o.frequency.exponentialRampToValueAtTime(42, next + 0.16); v.gain.setValueAtTime(hard ? 0.42 : 0.22, next); v.gain.exponentialRampToValueAtTime(0.0005, next + 0.2); o.connect(v); v.connect(master); o.start(next); o.stop(next + 0.22); if (n % 8 > 3 && n % 2 === 0) note(N[['D3', 'A3', 'B3', 'A3'][(n >> 1) % 4]], next, 0.14, 0.07, 0.01); n++; next += 0.5 / (rate * (1 + Math.min(0.5, (next - from) / 44))); } }, 80);
     },
+    // The four notes the fairground organ has left
+    pip(i, len = 0.5) { if (!on || !ac) return; const f = [N.A3, N.D4, N.E4, N.Fs4, N.A4, N.B4, N.D5, N.E5][i] * 2 || N.D5, t = ac.currentTime; note(f, t, len, 0.12, 0.012); note(f / 2, t, len, 0.05, 0.02); },
+    hush() { clearTimeout(timer); },
     tap() { if (on && ac) note(N.A3 * 2, ac.currentTime, 0.12, 0.022, 0.01); },
     lit() { if (!on || !ac) return; clearTimeout(timer); let at = ac.currentTime + 0.2; [N.D3 / 2, N.D3, N.A3, N.Fs4].forEach((f, i) => note(f, at + i * 0.05, 7, 0.07, 0.8)); at += 0.6; TUNE.forEach(([n, l]) => { note(N[n] * 2, at, l * 0.52, 0.1); if (l > 2) note(N[n], at, l * 0.52, 0.06, 0.2); at += l * 0.52; }); timer = setTimeout(phrase, (at - ac.currentTime + 9) * 1000); },
   };
