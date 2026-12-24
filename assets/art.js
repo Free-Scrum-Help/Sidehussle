@@ -148,6 +148,7 @@ const Art = (() => {
   function person(who, x, y, o = {}) {
     const p = PEOPLE[who] || PEOPLE.you, age = who === 'you' ? now.age ?? 30 : p.age, look = now.look || 0, sk = T(SKIN[p.kin ? look : p.skin ?? 0]), grey = clamp((age - 48) / 24), hc = css(mix(mix(rgb(p.kin ? HAIR[look] : p.hair), rgb('#ECEAE6'), grey), pal.amb, pal.k)), coat = T(p.coat), dark = T('#262B40'), child = age < 13;
     const h = 27 * u * (o.s || 1) * tallAt(age) * (p.tall || 1), f = o.face || 1; pin(who, x, y - h * (o.sit || o.seat ? 0.5 : 0.52), (h * 0.3) / u); if (o.seat) y += h * 0.25; const i = o.i || 0, br = wob(1.7, i) * 0.008, walk = o.walk ? wob(7, i) : 0, head = h * (child ? 0.165 : 0.115), hy = y - h + head, bw = h * (child ? 0.2 : 0.155), sway = (now.wind ? wob(2.4, i) * 0.02 : 0) * h;
+    if (!guest) spots[who].head = { x, y: hy, r: head * 1.1 };
     if (!o.noShadow) oval(x, y + 0.2 * u, bw * 1.5, 0.8 * u, 'rgba(6,10,28,.28)');
     if (!o.sit && !o.seat) [-1, 1].forEach((s) => { const lx = x + s * bw * 0.42; line([[lx, y - h * 0.32], [lx + s * walk * h * 0.05, y - h * 0.03]], p.socks ? T('#C9C2B4') : dark, h * 0.075); if (!p.socks) oval(lx + s * walk * h * 0.05 + f * h * 0.022, y - h * 0.012, h * 0.055, h * 0.028, T('#1B1F33')); });
     const top = hy + head * 0.82, hem = o.sit ? y - h * 0.06 : y - h * 0.27; // coat
