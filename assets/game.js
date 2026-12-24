@@ -30,11 +30,13 @@
 
   // ── The hour ──
   const hourOf = (age) => 5 + 1 / 6 + (age * 16) / 84;
-  const clock = (age) => { const m = Math.round((hourOf(age) * 60) / 5) * 5, h = Math.floor(m / 60); return `${h > 12 ? h - 12 : h}:${String(m % 60).padStart(2, '0')}`; };
-  const partOfDay = (age) => { const h = hourOf(age); return h < 12 ? 'in the morning' : h < 17.9 ? 'in the afternoon' : h < 21 ? 'in the evening' : 'at night'; };
   const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), TENS = 'x x twenty thirty forty fifty sixty seventy eighty'.split(' ');
   const spell = (n) => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : ''));
-  const caption = (at, age) => `${clock(age) === '12:00' ? 'Midday' : `${clock(age)} ${partOfDay(age)}`}. ${SCENES[at]?.born ? 'You are about to arrive.' : at === 'name' ? 'You are brand new.' : s.early ? `You were ${spell(age)}.` : `You are ${spell(age)}.`}`;
+  // How long it is since the last thing you did, so that nobody has to work it out
+  const big = (t) => t[0].toUpperCase() + t.slice(1), caption = (at, age) => {
+    if (SCENES[at]?.born) return 'The night you’re born'; if (at === 'name') return 'The next morning'; if (s.early) return 'That night'; const gap = age - (s.notes.at(-1)?.[0] ?? 0);
+    return gap <= 0 ? 'Later the same night' : gap === age ? `You’re ${spell(age)}` : `${gap === 1 ? 'A year' : big(spell(gap)) + ' years'} later. You’re ${spell(age)}.`;
+  };
 
   // ── The picture ──
   const LOOKS = ['place', 'weather', 'cast', 'candle', 'beam', 'dark', 'wind', 'smashed', 'bench', 'ship', 'train', 'van', 'carousel', 'bar', 'biglamp', 'tarp', 'lit', 'bookOpen', 'chairs', 'bundle', 'bread', 'snow', 'tray', 'seal', 'adrift', 'lobsters', 'step', 'launch', 'bunting', 'car', 'bike', 'lamps', 'props'];
@@ -221,7 +223,7 @@
   function voice() {
     const can = VOICES.filter((v) => v.when(s)), heard = store.get('heard', {}); if (!s.voice || !can.some((v) => v.who === s.voice)) { const seed = s.name.length + s.notes.length * 7 + JSON.stringify(s.notes).length; s.voice = can.map((v, i) => [(+heard[v.who] || 0) * 10 + ((seed + i * 3) % 7) / 7, v]).sort((a, b) => a[0] - b[0])[0][1].who; store.set('heard', { ...heard, [s.voice]: (+heard[s.voice] || 0) + 1 }); }
     const v = can.find((x) => x.who === s.voice), rest = can.filter((x) => x !== v).map((x) => x.who); s.at = 'voice'; save(); picture(s.early ? 31 : 84, null, { place: 'portrait', speaker: val(v.look, s) }); Art.show({ place: 'portrait', speaker: v.look, look: s.look, age: 40 }, 20.1);
-    put([el('h2', { textContent: v.who }), el('p', { className: 'said', textContent: val(v.as, s) }), paras(v.text), rest.length ? el('p', { className: 'said', textContent: `${rest.length > 1 ? rest.slice(0, -1).join(', ') + ' and ' + rest.at(-1) : rest[0]} had something to say about you as well. That’s for another life.` }) : null, go('See the whole day', summary)]);
+    put([el('h2', { textContent: v.who }), el('p', { className: 'said', textContent: val(v.as, s) }), paras(v.text), rest.length ? el('p', { className: 'said', textContent: `${rest.length > 1 ? rest.slice(0, -1).join(', ') + ' and ' + rest.at(-1) : rest[0]} had something to say about you as well. That’s for another life.` }) : null, go('See your whole life', summary)]);
   }
   let shot = null;
   function summary() {
@@ -238,7 +240,7 @@
       el('div', { className: 'row' }, s.line ? el('button', { type: 'button', className: 'go', textContent: 'Send someone your light', onclick: send }) : null, el('button', { type: 'button', className: s.line ? 'plain' : 'go', textContent: 'Live again', onclick: () => { if (performance.now() >= ready) begin(); } }), el('button', { type: 'button', className: 'plain', textContent: 'Read the book', onclick: openBook })), note,
       /^https:\/\//.test(TIP_URL) ? el('p', { className: 'tip' }, 'The game is free, with no adverts. If this life stayed with you, you can ', el('a', { href: TIP_URL, target: '_blank', rel: 'noopener', textContent: 'put something in the lamp fund' }), '.') : null,
       img, el('div', { className: 'row' }, window.top === window ? el('button', { type: 'button', className: 'plain', textContent: 'Keep the picture', onclick: keep }) : el('p', { className: 'said', textContent: 'To keep the picture, press and hold it, or right-click it.' })),
-      el('h3', { textContent: 'Your day' }), el('ol', { className: 'day' }, ...s.notes.map(([age, n]) => el('li', {}, el('span', { textContent: clock(age) }), n)))], { wait: 700 });
+      el('h3', { textContent: 'Your life' }), el('ol', { className: 'day' }, ...s.notes.map(([age, n]) => el('li', {}, el('span', { textContent: age ? 'Age ' + age : 'Born' }), n)))], { wait: 700 });
   }
 
   // The picture to keep: 1080 by 1350, which every phone and every site is happy with
@@ -270,8 +272,8 @@
     const ageNow = live ? (SCENES[s.at] ? val(SCENES[s.at].age, s) : s.early ? 31 : 84) : 0;
     put([el('h1', {}, el('span', { textContent: 'Someone ' }), el('span', { textContent: 'Left a ' }), el('span', { textContent: 'Light On' })),
       el('div', { className: 'start' }, who ? el('div', { className: 'left' }, el('p', { textContent: `${who.name} left this one on for you.` }), el('p', { className: 'said', textContent: `“${who.line}”` })) : null,
-        el('p', { textContent: 'A whole life in about fifteen minutes. You’re born, you choose, there are things to work out, and now and then you have to run for it.', style: 'margin-top:1rem' }),
-        el('div', { className: 'row' }, live && !who ? el('button', { type: 'button', className: 'go', textContent: RESUME[s.at] ? `Back to ${s.name}’s last page` : s.at === 'name' || SCENES[s.at]?.born ? 'Carry on being born' : `Carry on as ${s.name}, ${spell(ageNow)}`, onclick: carryOn }) : null, el('button', { type: 'button', className: live && !who ? 'plain' : 'go', textContent: live && !who ? 'Start a new life' : 'Be born', onclick: begin }), s.at === 'summary' ? el('button', { type: 'button', className: 'plain', textContent: `See ${s.name}’s day again`, onclick: carryOn }) : null, f.length || entries().length ? el('button', { type: 'button', className: 'plain', textContent: 'Read the book', onclick: openBook }) : null, clockOn() ? null : el('button', { type: 'button', className: 'plain', textContent: 'Turn the clock back on', onclick: (e) => { store.set('clock', true); e.target.remove(); } })))], { title: true, focus: page > 0 });
+        el('p', { textContent: 'You’re born on a stormy night, just as somebody lights the old lighthouse. What happens after that is up to you. It takes about fifteen minutes to live a whole life.', style: 'margin-top:1rem' }),
+        el('div', { className: 'row' }, live && !who ? el('button', { type: 'button', className: 'go', textContent: RESUME[s.at] ? `Back to ${s.name}’s last page` : s.at === 'name' || SCENES[s.at]?.born ? 'Carry on being born' : `Carry on as ${s.name}, ${spell(ageNow)}`, onclick: carryOn }) : null, el('button', { type: 'button', className: live && !who ? 'plain' : 'go', textContent: live && !who ? 'Start a new life' : 'Be born', onclick: begin }), s.at === 'summary' ? el('button', { type: 'button', className: 'plain', textContent: `See ${s.name}’s life again`, onclick: carryOn }) : null, f.length || entries().length ? el('button', { type: 'button', className: 'plain', textContent: 'Read the book', onclick: openBook }) : null, clockOn() ? null : el('button', { type: 'button', className: 'plain', textContent: 'Turn the clock back on', onclick: (e) => { store.set('clock', true); e.target.remove(); } })))], { title: true, focus: page > 0 });
   }
 
   // ── The book ──

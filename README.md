@@ -19,7 +19,7 @@ Once GitHub Pages is on, it's at https://free-scrum-help.github.io/Sidehussle/
 - Some choices are against the clock. Reading never is, and the clock can be switched off for good.
 - Three childhoods. Your first three lives each get their own, and after that they're mixed.
 - A fast lane: anything you've read in an earlier life is cut short, and choices you've made before are marked.
-- The whole life is one day: born before dawn, old after dark. The sky and the clocks on the walls keep time.
+- Every scene says how long it's been since the last one, and how old you are now.
 - Each life ends with a word from somebody whose life you changed.
 - Light the lamp at the end and you can leave a line in the book. Your next life finds it, and so does
   anyone you send your light to.
